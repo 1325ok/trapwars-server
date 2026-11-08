@@ -8,7 +8,7 @@ import { FpsEngine } from './fps/FpsEngine.js';
 import { fail, send } from './network/protocol.js';
 import { RoomManager } from './rooms/RoomManager.js';
 
-export function createServer(port = Number(process.env.PORT || 8080)) {
+export function createServer(port = Number(process.env.PORT || 8765)) {
   const roomManager = new RoomManager();
   const gameEngine = new GameEngine(roomManager);
   const fpsEngine = new FpsEngine(gameEngine);
@@ -29,7 +29,7 @@ export function createServer(port = Number(process.env.PORT || 8080)) {
   wss.on('close', () => clearInterval(fpsTimer));
 
   wss.on('connection', (ws) => {
-    send(ws, 'WELCOME', { protocolVersion: 2, boardSize: GAME_CONFIG.boardSize });
+    send(ws, 'WELCOME', { protocolVersion: 3, boardSize: GAME_CONFIG.boardSize });
 
     ws.on('message', (data) => {
       let msg;
@@ -53,11 +53,12 @@ export function createServer(port = Number(process.env.PORT || 8080)) {
         return send(ws, 'ROOM_LIST', { rooms: roomManager.listRooms() }, msg.requestId);
       }
       if (msg.type === 'ROOM_CREATE') {
-        return roomManager.createRoom(ws, msg.payload?.name, msg.requestId);
+        return roomManager.createRoom(ws, msg.payload?.name, msg.requestId, msg.payload?.nickname);
       }
       if (msg.type === 'ROOM_JOIN') {
-        return roomManager.joinRoom(ws, msg.payload?.roomId, msg.requestId);
+        return roomManager.joinRoom(ws, msg.payload?.roomId, msg.requestId, msg.payload?.nickname);
       }
+      if (msg.type === 'ROOM_READY') return roomManager.setReady(ws, msg.payload?.ready, msg.requestId);
       if (msg.type === 'ROOM_LEAVE') {
         return roomManager.leaveRoom(ws, msg.requestId);
       }

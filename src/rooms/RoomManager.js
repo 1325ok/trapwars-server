@@ -17,39 +17,77 @@ export class RoomManager {
     }));
   }
 
-  createRoom(socket, name = 'Trap Wars', requestId) {
+  validNickname(nickname) {
+    return typeof nickname === 'string' && nickname.trim().length >= 1 &&
+      nickname.trim().length <= 16 && !/[\u0000-\u001f\u007f]/.test(nickname);
+  }
+
+  roomInfo(room) {
+    return { roomId: room.id, name: room.name, status: room.status,
+      maxPlayers: 2, players: Object.keys(room.sockets).map(playerId => ({
+        playerId, nickname: room.nicknames[playerId], ready: room.ready[playerId]
+      })) };
+  }
+
+  broadcastRoom(room, requestId = null) {
+    for (const ws of Object.values(room.sockets)) send(ws, 'ROOM_UPDATED', this.roomInfo(room), requestId);
+  }
+
+  createRoom(socket, name = 'Trap Wars', requestId, nickname) {
     if (this.getSession(socket)) return fail(socket, requestId, 'ALREADY_IN_ROOM', 'Leave your current room first');
+    if (!this.validNickname(nickname)) return fail(socket, requestId, 'INVALID_NICKNAME', 'Nickname must be 1 to 16 characters');
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 40) {
       return fail(socket, requestId, 'INVALID_ROOM_NAME', 'Name must be 1 to 40 characters');
     }
     const roomId = `room-${randomUUID()}`;
-    const room = { id: roomId, name: name.trim(), status: 'WAITING', sockets: { P1: socket }, state: null };
+    const room = { id: roomId, name: name.trim(), status: 'WAITING', sockets: { P1: socket },
+      nicknames: { P1: nickname.trim() }, ready: { P1: false }, state: null };
     this.rooms.set(roomId, room);
     this.sessions.set(socket, { roomId, playerId: 'P1' });
-    send(socket, 'ROOM_CREATED', { roomId, name: room.name, playerId: 'P1', status: room.status }, requestId);
+    send(socket, 'ROOM_CREATED', { ...this.roomInfo(room), playerId: 'P1' }, requestId);
+    this.broadcastRoom(room);
     return room;
   }
 
-  joinRoom(socket, roomId, requestId) {
+  joinRoom(socket, roomId, requestId, nickname) {
     if (this.getSession(socket)) return fail(socket, requestId, 'ALREADY_IN_ROOM', 'Leave your current room first');
+    if (!this.validNickname(nickname)) return fail(socket, requestId, 'INVALID_NICKNAME', 'Nickname must be 1 to 16 characters');
     if (typeof roomId !== 'string' || !roomId) return fail(socket, requestId, 'INVALID_ROOM_ID', 'roomId is required');
     const room = this.rooms.get(roomId);
     if (!room) return fail(socket, requestId, 'ROOM_NOT_FOUND', 'Room no longer exists');
-    if (room.status !== 'WAITING') return fail(socket, requestId, 'ROOM_FULL', 'Room already started');
+    if (room.status !== 'WAITING' || Object.keys(room.sockets).length >= 2) return fail(socket, requestId, 'ROOM_FULL', 'Room is full');
     if (room.sockets.P1.readyState !== 1) {
       this.destroyRoom(roomId);
       return fail(socket, requestId, 'ROOM_NOT_FOUND', 'Host disconnected');
     }
     room.sockets.P2 = socket;
+    room.nicknames.P2 = nickname.trim();
+    room.ready.P2 = false;
     this.sessions.set(socket, { roomId, playerId: 'P2' });
+    room.status = 'READY_CHECK';
+    send(socket, 'ROOM_JOINED', { ...this.roomInfo(room), playerId: 'P2' }, requestId);
+    this.broadcastRoom(room);
+    return room;
+  }
+
+  setReady(socket, ready, requestId) {
+    const session = this.getSession(socket);
+    const room = this.getRoomForSocket(socket);
+    if (!session || !room) return fail(socket, requestId, 'NOT_IN_ROOM', 'Create or join a room first');
+    if (typeof ready !== 'boolean') return fail(socket, requestId, 'INVALID_READY', 'ready must be a boolean');
+    if (room.status !== 'READY_CHECK' || Object.keys(room.sockets).length !== 2)
+      return fail(socket, requestId, 'NOT_READY_PHASE', 'Two players must join before ready');
+    const departed = Object.values(room.sockets).find(ws => ws.readyState !== 1);
+    if (departed) { this.leaveRoom(departed, undefined, true); return; }
+    room.ready[session.playerId] = ready;
+    this.broadcastRoom(room, requestId);
+    if (!Object.keys(room.sockets).every(id => room.ready[id])) return;
     room.status = 'PLAYING';
-    room.state = createInitialGameState(roomId);
-    send(socket, 'ROOM_JOINED', { roomId, name: room.name, playerId: 'P2', status: room.status }, requestId);
+    room.state = createInitialGameState(room.id);
     for (const [playerId, ws] of Object.entries(room.sockets)) {
-      send(ws, 'GAME_STARTED', { roomId, playerId, boardSize: GAME_CONFIG.boardSize });
+      send(ws, 'GAME_STARTED', { ...this.roomInfo(room), playerId, boardSize: GAME_CONFIG.boardSize });
     }
     this.broadcastState(room);
-    return room;
   }
 
   leaveRoom(socket, requestId, disconnected = false) {

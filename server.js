@@ -1,4 +1,4 @@
 import { createServer } from './src/server.js';
 
-const PORT = Number(process.env.PORT || 8080);
+const PORT = Number(process.env.PORT || 8765);
 createServer(PORT);

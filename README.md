@@ -19,27 +19,27 @@ npm test
 
 ## Runtime notes
 
-- Default port: 8080
-- PowerShell override: `$env:PORT=8080; npm.cmd start`
+- Default port: 8765
+- PowerShell override: `$env:PORT=8765; npm.cmd start`
 - If PowerShell blocks `npm.ps1`, use `npm.cmd install`, `npm.cmd start`, and `npm.cmd test`.
-- Local Unity client: `ws://127.0.0.1:8080`
-- LAN client: `ws://<server-ip>:8080`
+- Local Unity client: `ws://127.0.0.1:8765`
+- LAN client: `ws://<server-ip>:8765`
 
 ## Included modules
 
-- `src/server.js` — entry point and WebSocket lifecycle
-- `src/config/gameConfig.js` — board constants and game settings
-- `src/rooms/RoomManager.js` — room and session state
-- `src/game/GameEngine.js` — move/wall/card validation and state updates
-- `src/game/Pathfinding.js` — BFS path validation
-- `src/game/TurnManager.js` — turn and freeze logic
-- `src/fps/FpsEngine.js` — timer-based FPS phase resolution
-- `tests/trapwars.test.js` — automated logic and websocket tests
+- `src/server.js` ??entry point and WebSocket lifecycle
+- `src/config/gameConfig.js` ??board constants and game settings
+- `src/rooms/RoomManager.js` ??room and session state
+- `src/game/GameEngine.js` ??move/wall/card validation and state updates
+- `src/game/Pathfinding.js` ??BFS path validation
+- `src/game/TurnManager.js` ??turn and freeze logic
+- `src/fps/FpsEngine.js` ??timer-based FPS phase resolution
+- `tests/trapwars.test.js` ??automated logic and websocket tests
 
 ## Implemented in this build
 
-- 2-player rooms: list, create, join and leave; automatically start when full
-- `ROOM_LIST`, `ROOM_CREATE`, `ROOM_JOIN`, `ROOM_LEAVE`, `PING`, `GET_STATE`
+- 2-player rooms: list, create, join and leave; start only after both players are ready
+- `ROOM_LIST`, `ROOM_CREATE`, `ROOM_JOIN`, `ROOM_READY`, `ROOM_LEAVE`, `PING`, `GET_STATE`
 - `MOVE`, `PLACE_WALL`, `USE_CARD`
 - Wall overlap and path-blocking validation
 - Turn enforcement and freeze skip logic
@@ -58,7 +58,7 @@ npm test
 
 ## Compatibility
 
-Protocol v2 replaces queue matchmaking with rooms. The JSON envelope and game state schema remain unchanged. Main messages include:
+Protocol v3 adds mandatory nicknames and a two-player ready check to the room flow. The JSON envelope and game state schema remain unchanged. Main messages include:
 
 - `WELCOME`
 - `GAME_STARTED`
@@ -70,3 +70,8 @@ Protocol v2 replaces queue matchmaking with rooms. The JSON envelope and game st
 
 For the complete request/response schema, see [docs/PROTOCOL.md](docs/PROTOCOL.md).
 " 
+
+## Ready-check update (protocol v3)
+See [Ready flow and deployment](docs/READY_FLOW.md). Nicknames are now mandatory and both players must send ROOM_READY before GAME_STARTED.
+
+

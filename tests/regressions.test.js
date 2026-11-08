@@ -1,4 +1,4 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import WebSocket from 'ws';
@@ -12,8 +12,9 @@ function fixture() {
   const socket = () => ({ readyState: 1, messages: [], send(data) { this.messages.push(JSON.parse(data)); } });
   const a = socket(), b = socket();
   const manager = new RoomManager();
-  const room = manager.createRoom(a);
-  manager.joinRoom(b, room.id);
+  const room = manager.createRoom(a, 'Test', undefined, 'Alpha');
+  manager.joinRoom(b, room.id, undefined, 'Beta');
+  manager.setReady(a, true); manager.setReady(b, true);
   const engine = new GameEngine(manager);
   const act = (type, payload, player = 'P1') => engine.handleAction(room, player, { type, payload }, player === 'P1' ? a : b);
   return { a, b, manager, room, engine, act };
@@ -61,8 +62,9 @@ test('finish broadcasts result before releasing room and both sessions', () => {
     assert.equal(ws.messages.at(-1).type, 'GAME_RESULT');
     assert.equal(ws.messages.some(m => m.type === 'OPPONENT_DISCONNECTED'), false);
   }
-  const next = manager.createRoom(a);
-  manager.joinRoom(b, next.id);
+  const next = manager.createRoom(a, 'Test', undefined, 'Alpha');
+  manager.joinRoom(b, next.id, undefined, 'Beta');
+  manager.setReady(a, true); manager.setReady(b, true);
   assert.equal(manager.rooms.size, 1);
 });
 
@@ -70,9 +72,9 @@ test('room list, validation, full rooms and explicit leave lifecycle', () => {
   const { room, manager, a, b } = fixture();
   const c = { readyState: 1, messages: [], send(data) { this.messages.push(JSON.parse(data)); } };
   assert.equal(manager.listRooms()[0].status, 'PLAYING');
-  manager.joinRoom(c, room.id);
+  manager.joinRoom(c, room.id, undefined, 'Gamma');
   assert.equal(c.messages.at(-1).payload.code, 'ROOM_FULL');
-  manager.createRoom(a);
+  manager.createRoom(a, 'Test', undefined, 'Alpha');
   assert.equal(a.messages.at(-1).payload.code, 'ALREADY_IN_ROOM');
   manager.leaveRoom(a, 'leave');
   assert.equal(a.messages.at(-1).type, 'ROOM_LEFT');
@@ -80,11 +82,11 @@ test('room list, validation, full rooms and explicit leave lifecycle', () => {
   assert.equal(b.messages.at(-1).type, 'ROOM_CLOSED');
   assert.equal(b.messages.at(-1).payload.playerId, 'P1');
   assert.deepEqual(manager.listRooms(), []);
-  manager.createRoom(c, '  ');
+  manager.createRoom(c, '  ', undefined, 'Gamma');
   assert.equal(c.messages.at(-1).payload.code, 'INVALID_ROOM_NAME');
-  manager.joinRoom(c, 'missing');
+  manager.joinRoom(c, 'missing', undefined, 'Gamma');
   assert.equal(c.messages.at(-1).payload.code, 'ROOM_NOT_FOUND');
-  const waiting = manager.createRoom(c, '  Lobby  ');
+  const waiting = manager.createRoom(c, '  Lobby  ', undefined, 'Gamma');
   assert.deepEqual(manager.listRooms(), [{ roomId: waiting.id, name: 'Lobby', status: 'WAITING', playerCount: 1, maxPlayers: 2 }]);
   manager.leaveRoom(c);
   assert.equal(manager.rooms.size, 0);
@@ -183,9 +185,11 @@ test('real sockets: disconnect notifies once with departed ID and permits rematc
   });
   const port = wss.address().port;
   const a = await client(port, t), b = await client(port, t);
-  a.send('ROOM_CREATE', { name: 'Test' });
+  a.send('ROOM_CREATE', { name: 'Test', nickname: 'Alpha' });
   const created = await a.wait('ROOM_CREATED');
-  b.send('ROOM_JOIN', { roomId: created.payload.roomId });
+  b.send('ROOM_JOIN', { roomId: created.payload.roomId, nickname: 'Beta' });
+  await b.wait('ROOM_JOINED');
+  a.send('ROOM_READY', { ready: true }); b.send('ROOM_READY', { ready: true });
   const found = await a.wait('GAME_STARTED');
   await b.wait('GAME_STARTED');
   const initial = await b.wait('GAME_STATE');
@@ -194,11 +198,13 @@ test('real sockets: disconnect notifies once with departed ID and permits rematc
   a.ws.close();
   const departed = await b.wait('OPPONENT_DISCONNECTED');
   assert.equal(departed.payload.playerId, found.payload.playerId);
-  b.send('ROOM_CREATE');
+  b.send('ROOM_CREATE', { nickname: 'Beta' });
   const next = await b.wait('ROOM_CREATED');
   assert.equal(b.messages.filter(m => m.type === 'OPPONENT_DISCONNECTED').length, 0);
   const c = await client(port, t);
-  c.send('ROOM_JOIN', { roomId: next.payload.roomId });
+  c.send('ROOM_JOIN', { roomId: next.payload.roomId, nickname: 'Gamma' });
+  await c.wait('ROOM_JOINED');
+  b.send('ROOM_READY', { ready: true }); c.send('ROOM_READY', { ready: true });
   assert.notEqual((await b.wait('GAME_STARTED')).payload.roomId, found.payload.roomId);
   b.ws.send('{broken');
   assert.equal((await b.wait('ACTION_REJECTED')).payload.code, 'INVALID_JSON');
@@ -216,9 +222,11 @@ test('real sockets: four clients form isolated rooms and synchronize only their 
   for (let i = 0; i < 4; i++) clients.push(await client(wss.address().port, t));
   const [a, b, c, d] = clients;
   for (const [first, second] of [[a, b], [c, d]]) {
-    first.send('ROOM_CREATE');
+    first.send('ROOM_CREATE', { nickname: 'First' });
     const created = await first.wait('ROOM_CREATED');
-    second.send('ROOM_JOIN', { roomId: created.payload.roomId });
+    second.send('ROOM_JOIN', { roomId: created.payload.roomId, nickname: 'Second' });
+    await second.wait('ROOM_JOINED');
+    first.send('ROOM_READY', { ready: true }); second.send('ROOM_READY', { ready: true });
   }
   const matches = await Promise.all(clients.map(c => c.wait('GAME_STARTED')));
   assert.equal(matches[0].payload.roomId, matches[1].payload.roomId);
@@ -240,3 +248,4 @@ test('real sockets: four clients form isolated rooms and synchronize only their 
     assert.equal(other.messages.some(m => m.type === 'GAME_STATE'), false);
   }
 });
+

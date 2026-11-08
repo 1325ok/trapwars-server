@@ -13,7 +13,7 @@ using UnityEngine;
 // Attach to a GameObject; subscribe to OnMessage in your Board/UI controllers.
 public class TrapWarsNetworkClient : MonoBehaviour
 {
-    [SerializeField] private string serverUrl = "ws://127.0.0.1:8080";
+    [SerializeField] private string serverUrl = "ws://127.0.0.1:8765";
     private ClientWebSocket socket;
     private CancellationTokenSource cancellation;
     private readonly ConcurrentQueue<JObject> incoming = new();

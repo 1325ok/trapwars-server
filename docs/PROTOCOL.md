@@ -1,99 +1,101 @@
-# WebSocket API 명세
+> Protocol v3 update: nicknames are mandatory; both players must send ROOM_READY before GAME_STARTED. See [READY_FLOW.md](READY_FLOW.md) for the current room schema and deployment steps. The original v2 reference below describes the prior instant-start flow.
 
-## 전체 API  목록
+# WebSocket API 紐낆꽭
 
-| 방향 | type | 용도 |
+## ?꾩껜 API  紐⑸줉
+
+| 諛⑺뼢 | type | ?⑸룄 |
 |---|---|---|
-| C→S | PING | 연결 및 서버 시각 확인 |
-| C→S | ROOM_LIST | 전체 방 조회 |
-| C→S | ROOM_CREATE | 대기방 생성 |
-| C→S | ROOM_JOIN | 지정 방 입장 |
-| C→S | ROOM_LEAVE | 대기·진행 중 방 퇴장 |
-| C→S | GET_STATE | 현재 게임 상태 조회 |
-| C→S | MOVE | 말 이동 |
-| C→S | PLACE_WALL | 벽 설치 |
-| C→S | USE_CARD | 카드 사용 |
-| S→C | WELCOME | 연결 초기 정보 |
-| S→C | PONG | PING 응답 |
-| S→C | ROOM_LIST | 방 목록 스냅샷 |
-| S→C | ROOM_CREATED | 생성 확인 및 P1 배정 |
-| S→C | ROOM_JOINED | 입장 확인 및 P2 배정 |
-| S→C | GAME_STARTED | 각 참가자에게 게임 시작 알림 |
-| S→C | ROOM_LEFT | 요청자 퇴장 완료 |
-| S→C | ROOM_CLOSED | 상대 명시적 퇴장으로 방 폐쇄 |
-| S→C | OPPONENT_DISCONNECTED | 상대 연결 종료로 방 폐쇄 |
-| S→C | GAME_STATE | 전체 상태 스냅샷 |
-| S→C | PHASE_CHANGED | FPS 진입·BOARD 복귀 |
-| S→C | GAME_RESULT | 최종 승자 및 사유 |
-| S→C | ACTION_REJECTED | 요청 거절 |
+| C?뭆 | PING | ?곌껐 諛??쒕쾭 ?쒓컖 ?뺤씤 |
+| C?뭆 | ROOM_LIST | ?꾩껜 諛?議고쉶 |
+| C?뭆 | ROOM_CREATE | ?湲곕갑 ?앹꽦 |
+| C?뭆 | ROOM_JOIN | 吏??諛??낆옣 |
+| C?뭆 | ROOM_LEAVE | ?湲걔룹쭊??以?諛??댁옣 |
+| C?뭆 | GET_STATE | ?꾩옱 寃뚯엫 ?곹깭 議고쉶 |
+| C?뭆 | MOVE | 留??대룞 |
+| C?뭆 | PLACE_WALL | 踰??ㅼ튂 |
+| C?뭆 | USE_CARD | 移대뱶 ?ъ슜 |
+| S?묬 | WELCOME | ?곌껐 珥덇린 ?뺣낫 |
+| S?묬 | PONG | PING ?묐떟 |
+| S?묬 | ROOM_LIST | 諛?紐⑸줉 ?ㅻ깄??|
+| S?묬 | ROOM_CREATED | ?앹꽦 ?뺤씤 諛?P1 諛곗젙 |
+| S?묬 | ROOM_JOINED | ?낆옣 ?뺤씤 諛?P2 諛곗젙 |
+| S?묬 | GAME_STARTED | 媛?李멸??먯뿉寃?寃뚯엫 ?쒖옉 ?뚮┝ |
+| S?묬 | ROOM_LEFT | ?붿껌???댁옣 ?꾨즺 |
+| S?묬 | ROOM_CLOSED | ?곷? 紐낆떆???댁옣?쇰줈 諛??먯뇙 |
+| S?묬 | OPPONENT_DISCONNECTED | ?곷? ?곌껐 醫낅즺濡?諛??먯뇙 |
+| S?묬 | GAME_STATE | ?꾩껜 ?곹깭 ?ㅻ깄??|
+| S?묬 | PHASE_CHANGED | FPS 吏꾩엯쨌BOARD 蹂듦? |
+| S?묬 | GAME_RESULT | 理쒖쥌 ?뱀옄 諛??ъ쑀 |
+| S?묬 | ACTION_REJECTED | ?붿껌 嫄곗젅 |
 
-## 연결 및 메시지
+## ?곌껐 諛?硫붿떆吏
 
 - PowerShell: `npm.cmd install`, `npm.cmd start`
-- 포트 변경: `$env:PORT=8080; npm.cmd start`
-- 로컬: `ws://127.0.0.1:8080`, LAN: `ws://<서버-IP>:8080`
+- ?ы듃 蹂寃? `$env:PORT=8765; npm.cmd start`
+- 濡쒖뺄: `ws://127.0.0.1:8765`, LAN: `ws://<?쒕쾭-IP>:8765`
 - WELCOME: `{"protocolVersion":2,"boardSize":10}`
 
 ```json
 {"type":"ROOM_JOIN","requestId":"req-1","payload":{"roomId":"room-..."}}
 ```
 
-payload는 생략하거나 객체로 전송합니다. null/배열/문자열 등은 INVALID_MESSAGE입니다.
-requestId는 선택 문자열입니다. 비어 있지 않은 값은 직접 응답에 포함되며 방송에는 포함되지 않습니다. 빈 문자열은 응답에서 생략됩니다.
-서버가 플레이어 ID와 게임 판정을 관리하며 GAME_STATE가 최종 상태입니다.
+payload???앸왂?섍굅??媛앹껜濡??꾩넚?⑸땲?? null/諛곗뿴/臾몄옄???깆? INVALID_MESSAGE?낅땲??
+requestId???좏깮 臾몄옄?댁엯?덈떎. 鍮꾩뼱 ?덉? ?딆? 媛믪? 吏곸젒 ?묐떟???ы븿?섎ŉ 諛⑹넚?먮뒗 ?ы븿?섏? ?딆뒿?덈떎. 鍮?臾몄옄?댁? ?묐떟?먯꽌 ?앸왂?⑸땲??
+?쒕쾭媛 ?뚮젅?댁뼱 ID? 寃뚯엫 ?먯젙??愿由ы븯硫?GAME_STATE媛 理쒖쥌 ?곹깭?낅땲??
 
-type은 대소문자를 구분합니다. 추가 필드는 현재 무시됩니다. playerId를 요청에 보내도 행동자는 WebSocket 세션으로 결정합니다.
-성공한 MOVE/PLACE_WALL/USE_CARD에는 requestId가 포함된 별도 ACK가 없으며 GAME_STATE로 결과를 확인합니다.
-requestId는 중복 실행을 방지하지 않습니다. 같은 요청을 재전송하면 새 행동으로 처리되므로 지연 시 자동 재전송 대신 GET_STATE로 확인하세요.
-직접 인증, 별도 HTTP API 및 TLS 설정은 없습니다. 상태는 메모리에 저장되며 서버 재시작 시 소멸합니다.
-TCP 포트 확인과 WebSocket 연결은 별개이며 WELCOME 수신으로 실제 연결을 확인합니다.
+type? ??뚮Ц?먮? 援щ텇?⑸땲?? 異붽? ?꾨뱶???꾩옱 臾댁떆?⑸땲?? playerId瑜??붿껌??蹂대궡???됰룞?먮뒗 WebSocket ?몄뀡?쇰줈 寃곗젙?⑸땲??
+?깃났??MOVE/PLACE_WALL/USE_CARD?먮뒗 requestId媛 ?ы븿??蹂꾨룄 ACK媛 ?놁쑝硫?GAME_STATE濡?寃곌낵瑜??뺤씤?⑸땲??
+requestId??以묐났 ?ㅽ뻾??諛⑹??섏? ?딆뒿?덈떎. 媛숈? ?붿껌???ъ쟾?≫븯硫????됰룞?쇰줈 泥섎━?섎?濡?吏?????먮룞 ?ъ쟾?????GET_STATE濡??뺤씤?섏꽭??
+吏곸젒 ?몄쬆, 蹂꾨룄 HTTP API 諛?TLS ?ㅼ젙? ?놁뒿?덈떎. ?곹깭??硫붾え由ъ뿉 ??λ릺硫??쒕쾭 ?ъ떆?????뚮㈇?⑸땲??
+TCP ?ы듃 ?뺤씤怨?WebSocket ?곌껐? 蹂꾧컻?대ŉ WELCOME ?섏떊?쇰줈 ?ㅼ젣 ?곌껐???뺤씤?⑸땲??
 
-## 방 요청
+## 諛??붿껌
 
-| type | payload | 설명 |
+| type | payload | ?ㅻ챸 |
 |---|---|---|
-| ROOM_LIST | `{}` | 방 목록 스냅샷 조회 |
-| ROOM_CREATE | `{"name":"같이해요"}` | 방 생성. 이름 생략 시 Trap Wars |
-| ROOM_JOIN | `{"roomId":"room-..."}` | 지정 방 입장 |
-| ROOM_LEAVE | `{}` | 대기 또는 게임 중 퇴장 |
-| PING | `{}` | PONG으로 serverTime 응답 |
+| ROOM_LIST | `{}` | 諛?紐⑸줉 ?ㅻ깄??議고쉶 |
+| ROOM_CREATE | `{"name":"媛숈씠?댁슂"}` | 諛??앹꽦. ?대쫫 ?앸왂 ??Trap Wars |
+| ROOM_JOIN | `{"roomId":"room-..."}` | 吏??諛??낆옣 |
+| ROOM_LEAVE | `{}` | ?湲??먮뒗 寃뚯엫 以??댁옣 |
+| PING | `{}` | PONG?쇰줈 serverTime ?묐떟 |
 
-방 이름은 공백 제거 후 최대 40자   
-한 연결은 한 방에만 참여 ㄱㄴ   
-방장이 P1이고 두 번째 플레이어가 입장하면 P2로 넣고 바로 게임 시작 됨   
-준비 버튼, 방장 위임, 비밀번호, 관전, 재접속은 음
+諛??대쫫? 怨듬갚 ?쒓굅 ??理쒕? 40??  
+???곌껐? ??諛⑹뿉留?李몄뿬 ?긱꽩   
+諛⑹옣??P1?닿퀬 ??踰덉㎏ ?뚮젅?댁뼱媛 ?낆옣?섎㈃ P2濡??ｊ퀬 諛붾줈 寃뚯엫 ?쒖옉 ??  
+以鍮?踰꾪듉, 諛⑹옣 ?꾩엫, 鍮꾨?踰덊샇, 愿?? ?ъ젒?띿? ??
 
-## 방 응답 및 알림
+## 諛??묐떟 諛??뚮┝
 
-| type | payload | 설명 |
+| type | payload | ?ㅻ챸 |
 |---|---|---|
-| ROOM_LIST | `rooms` | 전체 방 목록 |
-| ROOM_CREATED | `roomId,name,playerId,status` | 생성 완료, WAITING |
-| ROOM_JOINED | `roomId,name,playerId,status` | 입장 완료, PLAYING |
-| GAME_STARTED | `roomId,playerId,boardSize` | 양쪽에 시작 알림, 이후 GAME_STATE |
-| ROOM_LEFT | `roomId` | 퇴장자에게 확인 |
-| ROOM_CLOSED | `roomId,playerId,reason,reconnectSupported` | 상대 퇴장으로 방 종료 |
-| OPPONENT_DISCONNECTED | `roomId,playerId,reason,reconnectSupported` | 상대 연결 종료 |
-| ACTION_REJECTED | `code,message` | 요청 거절 |
+| ROOM_LIST | `rooms` | ?꾩껜 諛?紐⑸줉 |
+| ROOM_CREATED | `roomId,name,playerId,status` | ?앹꽦 ?꾨즺, WAITING |
+| ROOM_JOINED | `roomId,name,playerId,status` | ?낆옣 ?꾨즺, PLAYING |
+| GAME_STARTED | `roomId,playerId,boardSize` | ?묒そ???쒖옉 ?뚮┝, ?댄썑 GAME_STATE |
+| ROOM_LEFT | `roomId` | ?댁옣?먯뿉寃??뺤씤 |
+| ROOM_CLOSED | `roomId,playerId,reason,reconnectSupported` | ?곷? ?댁옣?쇰줈 諛?醫낅즺 |
+| OPPONENT_DISCONNECTED | `roomId,playerId,reason,reconnectSupported` | ?곷? ?곌껐 醫낅즺 |
+| ACTION_REJECTED | `code,message` | ?붿껌 嫄곗젅 |
 
 ```json
-{"type":"ROOM_LIST","payload":{"rooms":[{"roomId":"room-...","name":"같이해요","status":"WAITING","playerCount":1,"maxPlayers":2}]}}
+{"type":"ROOM_LIST","payload":{"rooms":[{"roomId":"room-...","name":"媛숈씠?댁슂","status":"WAITING","playerCount":1,"maxPlayers":2}]}}
 ```
 
-status는 WAITING 또는 PLAYING입니다. PLAYING 방은 목록에 보이지만 입장할 수 없습니다.
-목록은 자동 갱신되지 않습니다. 새로고침 버튼에서 ROOM_LIST를 요청하세요.
-목록 조회 후 다른 사람이 먼저 입장할 수 있으므로 입장 실패 시 목록을 다시 조회하세요.
+status??WAITING ?먮뒗 PLAYING?낅땲?? PLAYING 諛⑹? 紐⑸줉??蹂댁씠吏留??낆옣?????놁뒿?덈떎.
+紐⑸줉? ?먮룞 媛깆떊?섏? ?딆뒿?덈떎. ?덈줈怨좎묠 踰꾪듉?먯꽌 ROOM_LIST瑜??붿껌?섏꽭??
+紐⑸줉 議고쉶 ???ㅻⅨ ?щ엺??癒쇱? ?낆옣?????덉쑝誘濡??낆옣 ?ㅽ뙣 ??紐⑸줉???ㅼ떆 議고쉶?섏꽭??
 
-ROOM_LEAVE 시 방과 양쪽 세션을 해제합니다. 상대에게 ROOM_CLOSED(reason=PLAYER_LEFT)를 보냅니다.
-연결 종료 시 상대에게 OPPONENT_DISCONNECTED(reason=DISCONNECTED)를 한 번 보냅니다.
-playerId는 이탈자의 ID이며 reconnectSupported=false입니다. 남은 클라이언트도 로비로 돌아갑니다.
-이후 연결을 유지한 채 새 방 생성/입장이 가능합니다.
+ROOM_LEAVE ??諛⑷낵 ?묒そ ?몄뀡???댁젣?⑸땲?? ?곷??먭쾶 ROOM_CLOSED(reason=PLAYER_LEFT)瑜?蹂대깄?덈떎.
+?곌껐 醫낅즺 ???곷??먭쾶 OPPONENT_DISCONNECTED(reason=DISCONNECTED)瑜???踰?蹂대깄?덈떎.
+playerId???댄깉?먯쓽 ID?대ŉ reconnectSupported=false?낅땲?? ?⑥? ?대씪?댁뼵?몃룄 濡쒕퉬濡??뚯븘媛묐땲??
+?댄썑 ?곌껐???좎???梨???諛??앹꽦/?낆옣??媛?ν빀?덈떎.
 
-오류: ALREADY_IN_ROOM, INVALID_ROOM_NAME, INVALID_ROOM_ID, ROOM_NOT_FOUND, ROOM_FULL, NOT_IN_ROOM.
-대기 중 GET_STATE 및 보드 행동은 GAME_NOT_STARTED로 거절합니다.
-기존 MATCH_JOIN/MATCH_CANCEL은 MATCHMAKING_REMOVED로 거절합니다. MATCH_FOUND는 GAME_STARTED로 대체됩니다.
+?ㅻ쪟: ALREADY_IN_ROOM, INVALID_ROOM_NAME, INVALID_ROOM_ID, ROOM_NOT_FOUND, ROOM_FULL, NOT_IN_ROOM.
+?湲?以?GET_STATE 諛?蹂대뱶 ?됰룞? GAME_NOT_STARTED濡?嫄곗젅?⑸땲??
+湲곗〈 MATCH_JOIN/MATCH_CANCEL? MATCHMAKING_REMOVED濡?嫄곗젅?⑸땲?? MATCH_FOUND??GAME_STARTED濡??泥대맗?덈떎.
 
-## 게임 요청 및 상태
+## 寃뚯엫 ?붿껌 諛??곹깭
 
 | type | payload |
 |---|---|
@@ -106,49 +108,49 @@ playerId는 이탈자의 ID이며 reconnectSupported=false입니다. 남은 클�
 {"type":"GAME_STATE","payload":{"roomId":"room-...","phase":"BOARD","boardSize":10,"turn":"P1","turnNumber":1,"players":{"P1":{"x":4,"y":0,"wallsLeft":10,"cards":["BREAK","PARKOUR","FREEZE","ATTACK","COMEBACK"],"skipTurns":0,"parkourMoves":0},"P2":{"x":5,"y":9,"wallsLeft":10,"cards":["BREAK","PARKOUR","FREEZE","ATTACK","COMEBACK"],"skipTurns":0,"parkourMoves":0}},"walls":[],"fps":null,"winner":null}}
 ```
 
-10×10 보드, 왼쪽 위 (0,0), x는 오른쪽, y는 아래로 증가합니다.
-P1 시작 (4,0), 목표 y=9. P2 시작 (5,9), 목표 y=0. P1부터 시작합니다.
-직교 한 칸 이동만 가능하며 상대 칸 이동, 점프 및 대각선 이동은 지원하지 않습니다.
-유효하지 않은 행동은 턴과 상태를 변경하지 않습니다.
+10횞10 蹂대뱶, ?쇱そ ??(0,0), x???ㅻⅨ履? y???꾨옒濡?利앷??⑸땲??
+P1 ?쒖옉 (4,0), 紐⑺몴 y=9. P2 ?쒖옉 (5,9), 紐⑺몴 y=0. P1遺???쒖옉?⑸땲??
+吏곴탳 ??移??대룞留?媛?ν븯硫??곷? 移??대룞, ?먰봽 諛??媛곸꽑 ?대룞? 吏?먰븯吏 ?딆뒿?덈떎.
+?좏슚?섏? ?딆? ?됰룞? ?닿낵 ?곹깭瑜?蹂寃쏀븯吏 ?딆뒿?덈떎.
 
-벽은 `{id,x,y,orientation,owner}` 구조이며 기준 좌표는 0~8입니다.
-H(x,y)는 (x,y)↔(x,y+1), (x+1,y)↔(x+1,y+1)을 차단합니다.
-V(x,y)는 (x,y)↔(x+1,y), (x,y+1)↔(x+1,y+1)을 차단합니다.
-중복·부분 겹침·교차를 금지하고 BFS로 양쪽 목표 경로를 검사합니다. 각자 벽 10개로 시작합니다.
+踰쎌? `{id,x,y,orientation,owner}` 援ъ“?대ŉ 湲곗? 醫뚰몴??0~8?낅땲??
+H(x,y)??(x,y)??x,y+1), (x+1,y)??x+1,y+1)??李⑤떒?⑸땲??
+V(x,y)??(x,y)??x+1,y), (x,y+1)??x+1,y+1)??李⑤떒?⑸땲??
+以묐났쨌遺遺?寃뱀묠쨌援먯감瑜?湲덉??섍퀬 BFS濡??묒そ 紐⑺몴 寃쎈줈瑜?寃?ы빀?덈떎. 媛곸옄 踰?10媛쒕줈 ?쒖옉?⑸땲??
 
-## 카드와 FPS
+## 移대뱶? FPS
 
-- BREAK: wallId에 해당하는 벽 제거.
-- PARKOUR: 벽을 무시하는 직교 한 칸 이동 기회 1회. 실제 벽 통과 시 소모되고 일반 이동에는 유지.
-- FREEZE: 상대의 향후 2턴을 건너뜀.
-- COMEBACK: 상대의 최근 이동 2회 되돌림. 벽 설치·카드 사용은 이동 기록에 포함하지 않음. 복귀 칸 점유 시 OCCUPIED, 목표 경로가 사라지면 PATH_BLOCKED. 거절 시 카드·기록·턴을 보존.
-- ATTACK: 10초 FPS 후 기존 보드로 복귀하고 다음 턴 진행. 동결 효과 적용.
+- BREAK: wallId???대떦?섎뒗 踰??쒓굅.
+- PARKOUR: 踰쎌쓣 臾댁떆?섎뒗 吏곴탳 ??移??대룞 湲고쉶 1?? ?ㅼ젣 踰??듦낵 ???뚮え?섍퀬 ?쇰컲 ?대룞?먮뒗 ?좎?.
+- FREEZE: ?곷????ν썑 2?댁쓣 嫄대꼫?.
+- COMEBACK: ?곷???理쒓렐 ?대룞 2???섎룎由? 踰??ㅼ튂쨌移대뱶 ?ъ슜? ?대룞 湲곕줉???ы븿?섏? ?딆쓬. 蹂듦? 移??먯쑀 ??OCCUPIED, 紐⑺몴 寃쎈줈媛 ?щ씪吏硫?PATH_BLOCKED. 嫄곗젅 ??移대뱶쨌湲곕줉쨌?댁쓣 蹂댁〈.
+- ATTACK: 10珥?FPS ??湲곗〈 蹂대뱶濡?蹂듦??섍퀬 ?ㅼ쓬 ??吏꾪뻾. ?숆껐 ?④낵 ?곸슜.
 
-카드는 각각 한 장 지급되고 사용 시 소모됩니다. 일반 카드 사용도 한 턴을 소비합니다. 지급·밸런스는 임시 규칙입니다.
-목표 도달 시 30초 GOAL FPS로 전환합니다. PHASE_CHANGED에 phase 및 FPS 진입 시 fps를 전송합니다.
-fps는 attacker, defender, durationSeconds, endsAt(서버 Unix 밀리초), reason(GOAL/CARD)을 포함합니다.
-실제 전투 입력·이동·충돌·사격·피격·탄약은 미구현입니다. 현재 GOAL은 항상 30초 후 방어자 승리입니다.
-ATTACK 전투 승리의 처리 및 무기 수치는 미확정입니다. 클라이언트가 HIT/KILL/WIN으로 결과를 확정할 수 없습니다.
+移대뱶??媛곴컖 ????吏湲됰릺怨??ъ슜 ???뚮え?⑸땲?? ?쇰컲 移대뱶 ?ъ슜?????댁쓣 ?뚮퉬?⑸땲?? 吏湲됀룸갭?곗뒪???꾩떆 洹쒖튃?낅땲??
+紐⑺몴 ?꾨떖 ??30珥?GOAL FPS濡??꾪솚?⑸땲?? PHASE_CHANGED??phase 諛?FPS 吏꾩엯 ??fps瑜??꾩넚?⑸땲??
+fps??attacker, defender, durationSeconds, endsAt(?쒕쾭 Unix 諛由ъ큹), reason(GOAL/CARD)???ы븿?⑸땲??
+?ㅼ젣 ?꾪닾 ?낅젰쨌?대룞쨌異⑸룎쨌?ш꺽쨌?쇨꺽쨌?꾩빟? 誘멸뎄?꾩엯?덈떎. ?꾩옱 GOAL? ??긽 30珥???諛⑹뼱???밸━?낅땲??
+ATTACK ?꾪닾 ?밸━??泥섎━ 諛?臾닿린 ?섏튂??誘명솗?뺤엯?덈떎. ?대씪?댁뼵?멸? HIT/KILL/WIN?쇰줈 寃곌낵瑜??뺤젙?????놁뒿?덈떎.
 
-게임 종료 시 GAME_STATE(phase=FINISHED) 후 GAME_RESULT(`winner,reason`)를 보내고 방과 세션을 해제합니다.
-최종 화면은 마지막 상태를 보관하여 표시하세요. 이후 GET_STATE는 NOT_IN_ROOM입니다.
+寃뚯엫 醫낅즺 ??GAME_STATE(phase=FINISHED) ??GAME_RESULT(`winner,reason`)瑜?蹂대궡怨?諛⑷낵 ?몄뀡???댁젣?⑸땲??
+理쒖쥌 ?붾㈃? 留덉?留??곹깭瑜?蹂닿??섏뿬 ?쒖떆?섏꽭?? ?댄썑 GET_STATE??NOT_IN_ROOM?낅땲??
 
-게임 오류: INVALID_JSON, INVALID_MESSAGE, WRONG_PHASE, NOT_YOUR_TURN, INVALID_COORD, OCCUPIED,
+寃뚯엫 ?ㅻ쪟: INVALID_JSON, INVALID_MESSAGE, WRONG_PHASE, NOT_YOUR_TURN, INVALID_COORD, OCCUPIED,
 INVALID_MOVE, WALL_BLOCKED, NO_WALLS, INVALID_WALL, PATH_BLOCKED, NO_CARD, INVALID_TARGET, NO_HISTORY.
 
-## Unity 연동
+## Unity ?곕룞
 
-TrapWarsNetworkClient의 RequestRooms/CreateRoom/JoinRoom/LeaveRoom을 UI에 연결하세요.
-ROOM_CREATED 후 대기 화면, GAME_STARTED 후 게임 화면, ROOM_LEFT/ROOM_CLOSED/OPPONENT_DISCONNECTED 후 방 목록 화면을 표시하세요.
-서버 테스트는 `npm.cmd test`입니다. Unity 에디터 컴파일 및 실제 화면 연동은 별도 검증이 필요합니다.
+TrapWarsNetworkClient??RequestRooms/CreateRoom/JoinRoom/LeaveRoom??UI???곌껐?섏꽭??
+ROOM_CREATED ???湲??붾㈃, GAME_STARTED ??寃뚯엫 ?붾㈃, ROOM_LEFT/ROOM_CLOSED/OPPONENT_DISCONNECTED ??諛?紐⑸줉 ?붾㈃???쒖떆?섏꽭??
+?쒕쾭 ?뚯뒪?몃뒗 `npm.cmd test`?낅땲?? Unity ?먮뵒??而댄뙆??諛??ㅼ젣 ?붾㈃ ?곕룞? 蹂꾨룄 寃利앹씠 ?꾩슂?⑸땲??
 
-## 요청별 상세 규격과 예시
+## ?붿껌蹂??곸꽭 洹쒓꺽怨??덉떆
 
-아래 JSON은 각각 독립적인 WebSocket 메시지입니다. 모든 요청은 공통 봉투 검증에 실패하면 INVALID_JSON 또는 INVALID_MESSAGE로 거절됩니다.
+?꾨옒 JSON? 媛곴컖 ?낅┰?곸씤 WebSocket 硫붿떆吏?낅땲?? 紐⑤뱺 ?붿껌? 怨듯넻 遊됲닾 寃利앹뿉 ?ㅽ뙣?섎㈃ INVALID_JSON ?먮뒗 INVALID_MESSAGE濡?嫄곗젅?⑸땲??
 
 ### PING
 
-연결된 언제나 호출할 수 있으며 방 참여 여부와 무관합니다.
+?곌껐???몄젣???몄텧?????덉쑝硫?諛?李몄뿬 ?щ?? 臾닿??⑸땲??
 
 ```json
 {"type":"PING","requestId":"ping-1","payload":{}}
@@ -158,7 +160,7 @@ ROOM_CREATED 후 대기 화면, GAME_STARTED 후 게임 화면, ROOM_LEFT/ROOM_C
 {"type":"PONG","requestId":"ping-1","payload":{"serverTime":1793581200000}}
 ```
 
-serverTime은 서버 Unix 시각(밀리초)입니다. 이 JSON 메시지는 WebSocket 자체 ping/pong 제어 프레임과 별개입니다.
+serverTime? ?쒕쾭 Unix ?쒓컖(諛由ъ큹)?낅땲?? ??JSON 硫붿떆吏??WebSocket ?먯껜 ping/pong ?쒖뼱 ?꾨젅?꾧낵 蹂꾧컻?낅땲??
 
 ### ROOM_LIST
 
@@ -172,38 +174,38 @@ serverTime은 서버 Unix 시각(밀리초)입니다. 이 JSON 메시지는 WebS
   "requestId":"list-1",
   "payload":{
     "rooms":[
-      {"roomId":"room-example","name":"같이해요","status":"WAITING","playerCount":1,"maxPlayers":2},
-      {"roomId":"room-playing","name":"게임 중","status":"PLAYING","playerCount":2,"maxPlayers":2}
+      {"roomId":"room-example","name":"媛숈씠?댁슂","status":"WAITING","playerCount":1,"maxPlayers":2},
+      {"roomId":"room-playing","name":"寃뚯엫 以?,"status":"PLAYING","playerCount":2,"maxPlayers":2}
     ]
   }
 }
 ```
 
-| rooms[] 필드 | 타입 | 의미 |
+| rooms[] ?꾨뱶 | ???| ?섎? |
 |---|---|---|
-| roomId | string | 서버 발급 ID |
-| name | string | 방 이름 |
+| roomId | string | ?쒕쾭 諛쒓툒 ID |
+| name | string | 諛??대쫫 |
 | status | string | WAITING / PLAYING |
-| playerCount | integer | 현재 참가 연결 수, 1 또는 2 |
-| maxPlayers | integer | 현재 항상 2 |
+| playerCount | integer | ?꾩옱 李멸? ?곌껐 ?? 1 ?먮뒗 2 |
+| maxPlayers | integer | ?꾩옱 ??긽 2 |
 
-방이 없으면 rooms는 빈 배열입니다. 방에 참여한 상태에서도 조회 가능합니다. 검색·필터·페이지네이션 인자는 없고 모든 방을 반환합니다. 자동 구독이나 변경 방송은 없습니다.
-PLAYING은 BOARD/FPS 모두 포함하며 입장할 수 없습니다. 조회와 입장 사이에 방이 닫히거나 정원이 찰 수 있으므로 실패하면 목록을 새로고침하세요.
+諛⑹씠 ?놁쑝硫?rooms??鍮?諛곗뿴?낅땲?? 諛⑹뿉 李몄뿬???곹깭?먯꽌??議고쉶 媛?ν빀?덈떎. 寃?됀룻븘?걔룻럹?댁??ㅼ씠???몄옄???녾퀬 紐⑤뱺 諛⑹쓣 諛섑솚?⑸땲?? ?먮룞 援щ룆?대굹 蹂寃?諛⑹넚? ?놁뒿?덈떎.
+PLAYING? BOARD/FPS 紐⑤몢 ?ы븿?섎ŉ ?낆옣?????놁뒿?덈떎. 議고쉶? ?낆옣 ?ъ씠??諛⑹씠 ?ロ엳嫄곕굹 ?뺤썝??李????덉쑝誘濡??ㅽ뙣?섎㈃ 紐⑸줉???덈줈怨좎묠?섏꽭??
 
 ### ROOM_CREATE
 
 ```json
-{"type":"ROOM_CREATE","requestId":"create-1","payload":{"name":"같이해요"}}
+{"type":"ROOM_CREATE","requestId":"create-1","payload":{"name":"媛숈씠?댁슂"}}
 ```
 
 ```json
-{"type":"ROOM_CREATED","requestId":"create-1","payload":{"roomId":"room-example","name":"같이해요","playerId":"P1","status":"WAITING"}}
+{"type":"ROOM_CREATED","requestId":"create-1","payload":{"roomId":"room-example","name":"媛숈씠?댁슂","playerId":"P1","status":"WAITING"}}
 ```
 
-name은 선택 문자열이며 생략하면 Trap Wars입니다. 앞뒤 공백 제거 후 JavaScript UTF-16 코드 단위 기준 1~40자입니다. null·숫자·빈 문자열·공백만 있는 이름은 불가합니다. 같은 이름의 방은 여러 개 생성할 수 있습니다.
-이미 방에 참여했다면 먼저 나가야 합니다. 성공 시 생성자는 즉시 P1로 참여하며 GAME_STATE는 아직 없습니다.
+name? ?좏깮 臾몄옄?댁씠硫??앸왂?섎㈃ Trap Wars?낅땲?? ?욌뮘 怨듬갚 ?쒓굅 ??JavaScript UTF-16 肄붾뱶 ?⑥쐞 湲곗? 1~40?먯엯?덈떎. null쨌?レ옄쨌鍮?臾몄옄?는룰났諛깅쭔 ?덈뒗 ?대쫫? 遺덇??⑸땲?? 媛숈? ?대쫫??諛⑹? ?щ윭 媛??앹꽦?????덉뒿?덈떎.
+?대? 諛⑹뿉 李몄뿬?덈떎硫?癒쇱? ?섍????⑸땲?? ?깃났 ???앹꽦?먮뒗 利됱떆 P1濡?李몄뿬?섎ŉ GAME_STATE???꾩쭅 ?놁뒿?덈떎.
 
-오류: ALREADY_IN_ROOM, INVALID_ROOM_NAME.
+?ㅻ쪟: ALREADY_IN_ROOM, INVALID_ROOM_NAME.
 
 ### ROOM_JOIN
 
@@ -212,14 +214,14 @@ name은 선택 문자열이며 생략하면 Trap Wars입니다. 앞뒤 공백 �
 ```
 
 ```json
-{"type":"ROOM_JOINED","requestId":"join-1","payload":{"roomId":"room-example","name":"같이해요","playerId":"P2","status":"PLAYING"}}
+{"type":"ROOM_JOINED","requestId":"join-1","payload":{"roomId":"room-example","name":"媛숈씠?댁슂","playerId":"P2","status":"PLAYING"}}
 ```
 
-roomId는 필수인 비어 있지 않은 문자열입니다. 서버에서 받은 ID를 그대로 사용하세요.
-WAITING 방만 입장할 수 있습니다. 방장 연결이 이미 닫혔다면 해당 방을 제거하고 ROOM_NOT_FOUND로 응답합니다.
-성공 시 입장자에게 ROOM_JOINED, 이후 양쪽에 GAME_STARTED와 GAME_STATE를 보냅니다. 방장은 P1, 입장자는 P2이며 P1부터 행동합니다.
+roomId???꾩닔??鍮꾩뼱 ?덉? ?딆? 臾몄옄?댁엯?덈떎. ?쒕쾭?먯꽌 諛쏆? ID瑜?洹몃?濡??ъ슜?섏꽭??
+WAITING 諛⑸쭔 ?낆옣?????덉뒿?덈떎. 諛⑹옣 ?곌껐???대? ?ロ삍?ㅻ㈃ ?대떦 諛⑹쓣 ?쒓굅?섍퀬 ROOM_NOT_FOUND濡??묐떟?⑸땲??
+?깃났 ???낆옣?먯뿉寃?ROOM_JOINED, ?댄썑 ?묒そ??GAME_STARTED? GAME_STATE瑜?蹂대깄?덈떎. 諛⑹옣? P1, ?낆옣?먮뒗 P2?대ŉ P1遺???됰룞?⑸땲??
 
-오류: ALREADY_IN_ROOM, INVALID_ROOM_ID, ROOM_NOT_FOUND, ROOM_FULL.
+?ㅻ쪟: ALREADY_IN_ROOM, INVALID_ROOM_ID, ROOM_NOT_FOUND, ROOM_FULL.
 
 ### ROOM_LEAVE
 
@@ -231,11 +233,11 @@ WAITING 방만 입장할 수 있습니다. 방장 연결이 이미 닫혔다면 
 {"type":"ROOM_LEFT","requestId":"leave-1","payload":{"roomId":"room-example"}}
 ```
 
-현재 방에서 나가며 roomId 인자는 필요하지 않습니다. 대기방·BOARD·FPS 모두 가능합니다.
-서버는 남은 상대에게 ROOM_CLOSED를 보낸 뒤 방과 양쪽 세션을 해제하고 퇴장자에게 ROOM_LEFT를 보냅니다.
-혼자 있는 대기방에서 나가면 상대 알림 없이 삭제됩니다. 퇴장으로 몰수승이나 GAME_RESULT를 생성하지 않습니다.
+?꾩옱 諛⑹뿉???섍?硫?roomId ?몄옄???꾩슂?섏? ?딆뒿?덈떎. ?湲곕갑쨌BOARD쨌FPS 紐⑤몢 媛?ν빀?덈떎.
+?쒕쾭???⑥? ?곷??먭쾶 ROOM_CLOSED瑜?蹂대궦 ??諛⑷낵 ?묒そ ?몄뀡???댁젣?섍퀬 ?댁옣?먯뿉寃?ROOM_LEFT瑜?蹂대깄?덈떎.
+?쇱옄 ?덈뒗 ?湲곕갑?먯꽌 ?섍?硫??곷? ?뚮┝ ?놁씠 ??젣?⑸땲?? ?댁옣?쇰줈 紐곗닔?뱀씠??GAME_RESULT瑜??앹꽦?섏? ?딆뒿?덈떎.
 
-오류: NOT_IN_ROOM.
+?ㅻ쪟: NOT_IN_ROOM.
 
 ### GET_STATE
 
@@ -243,10 +245,10 @@ WAITING 방만 입장할 수 있습니다. 방장 연결이 이미 닫혔다면 
 {"type":"GET_STATE","requestId":"state-1","payload":{}}
 ```
 
-현재 게임의 GAME_STATE를 요청자에게만 보내며 requestId를 포함합니다. BOARD/FPS에서 가능합니다.
-대기방에서는 GAME_NOT_STARTED, 정상 종료 후에는 방이 해제되므로 NOT_IN_ROOM입니다.
+?꾩옱 寃뚯엫??GAME_STATE瑜??붿껌?먯뿉寃뚮쭔 蹂대궡硫?requestId瑜??ы븿?⑸땲?? BOARD/FPS?먯꽌 媛?ν빀?덈떎.
+?湲곕갑?먯꽌??GAME_NOT_STARTED, ?뺤긽 醫낅즺 ?꾩뿉??諛⑹씠 ?댁젣?섎?濡?NOT_IN_ROOM?낅땲??
 
-오류: NOT_IN_ROOM, ROOM_NOT_FOUND, GAME_NOT_STARTED.
+?ㅻ쪟: NOT_IN_ROOM, ROOM_NOT_FOUND, GAME_NOT_STARTED.
 
 ### MOVE
 
@@ -254,12 +256,12 @@ WAITING 방만 입장할 수 있습니다. 방장 연결이 이미 닫혔다면 
 {"type":"MOVE","requestId":"move-1","payload":{"x":4,"y":1}}
 ```
 
-x,y는 필수 정수이며 각각 0~9입니다. BOARD 단계에서 자기 턴에만 가능합니다.
-현재 칸·대각선·두 칸 이동은 INVALID_MOVE, 상대 칸은 OCCUPIED입니다. 벽에 막히고 PARKOUR가 없으면 WALL_BLOCKED입니다.
-성공하면 좌표와 이동 기록을 갱신하고 다음 턴을 계산하여 양쪽에 GAME_STATE를 전송합니다.
-목표 도달 시에는 턴을 넘기지 않고 PHASE_CHANGED(FPS), GAME_STATE(FPS)를 전송합니다.
+x,y???꾩닔 ?뺤닔?대ŉ 媛곴컖 0~9?낅땲?? BOARD ?④퀎?먯꽌 ?먭린 ?댁뿉留?媛?ν빀?덈떎.
+?꾩옱 移맞룸?媛곸꽑쨌??移??대룞? INVALID_MOVE, ?곷? 移몄? OCCUPIED?낅땲?? 踰쎌뿉 留됲엳怨?PARKOUR媛 ?놁쑝硫?WALL_BLOCKED?낅땲??
+?깃났?섎㈃ 醫뚰몴? ?대룞 湲곕줉??媛깆떊?섍퀬 ?ㅼ쓬 ?댁쓣 怨꾩궛?섏뿬 ?묒そ??GAME_STATE瑜??꾩넚?⑸땲??
+紐⑺몴 ?꾨떖 ?쒖뿉???댁쓣 ?섍린吏 ?딄퀬 PHASE_CHANGED(FPS), GAME_STATE(FPS)瑜??꾩넚?⑸땲??
 
-오류: 공통 게임 오류, INVALID_COORD, OCCUPIED, INVALID_MOVE, WALL_BLOCKED.
+?ㅻ쪟: 怨듯넻 寃뚯엫 ?ㅻ쪟, INVALID_COORD, OCCUPIED, INVALID_MOVE, WALL_BLOCKED.
 
 ### PLACE_WALL
 
@@ -267,38 +269,38 @@ x,y는 필수 정수이며 각각 0~9입니다. BOARD 단계에서 자기 턴에
 {"type":"PLACE_WALL","requestId":"wall-1","payload":{"x":3,"y":2,"orientation":"H"}}
 ```
 
-x,y는 필수 정수 0~8, orientation은 대문자 H 또는 V입니다.
-성공하면 서버가 id/owner를 부여하고 wallsLeft를 1 줄인 뒤 턴을 진행하여 GAME_STATE를 보냅니다.
-거절하면 벽, 재고와 턴을 보존합니다. 클라이언트가 보낸 id/owner는 사용하지 않습니다.
+x,y???꾩닔 ?뺤닔 0~8, orientation? ?臾몄옄 H ?먮뒗 V?낅땲??
+?깃났?섎㈃ ?쒕쾭媛 id/owner瑜?遺?ы븯怨?wallsLeft瑜?1 以꾩씤 ???댁쓣 吏꾪뻾?섏뿬 GAME_STATE瑜?蹂대깄?덈떎.
+嫄곗젅?섎㈃ 踰? ?ш퀬? ?댁쓣 蹂댁〈?⑸땲?? ?대씪?댁뼵?멸? 蹂대궦 id/owner???ъ슜?섏? ?딆뒿?덈떎.
 
-오류: 공통 게임 오류, NO_WALLS, INVALID_WALL, PATH_BLOCKED.
+?ㅻ쪟: 怨듯넻 寃뚯엫 ?ㅻ쪟, NO_WALLS, INVALID_WALL, PATH_BLOCKED.
 
 ### USE_CARD
 
-| card | 요청 payload | 세부 동작 |
+| card | ?붿껌 payload | ?몃? ?숈옉 |
 |---|---|---|
-| BREAK | `{"card":"BREAK","wallId":"w-example"}` | 소유자와 무관하게 대상 벽 제거. 벽 재고 반환 없음 |
-| PARKOUR | `{"card":"PARKOUR"}` | 벽 무시 기회 추가. 즉시 이동하지 않음 |
-| FREEZE | `{"card":"FREEZE"}` | 상대 skipTurns에 2 추가 |
-| COMEBACK | `{"card":"COMEBACK"}` | 상대 이동 기록 2회 되돌림 |
-| ATTACK | `{"card":"ATTACK"}` | 사용자 공격자로 FPS 시작 |
+| BREAK | `{"card":"BREAK","wallId":"w-example"}` | ?뚯쑀?먯? 臾닿??섍쾶 ???踰??쒓굅. 踰??ш퀬 諛섑솚 ?놁쓬 |
+| PARKOUR | `{"card":"PARKOUR"}` | 踰?臾댁떆 湲고쉶 異붽?. 利됱떆 ?대룞?섏? ?딆쓬 |
+| FREEZE | `{"card":"FREEZE"}` | ?곷? skipTurns??2 異붽? |
+| COMEBACK | `{"card":"COMEBACK"}` | ?곷? ?대룞 湲곕줉 2???섎룎由?|
+| ATTACK | `{"card":"ATTACK"}` | ?ъ슜??怨듦꺽?먮줈 FPS ?쒖옉 |
 
 ```json
 {"type":"USE_CARD","requestId":"card-1","payload":{"card":"BREAK","wallId":"w-example"}}
 ```
 
-card는 필수 문자열이며 현재 보유한 카드여야 합니다. BREAK의 wallId는 GAME_STATE.walls[].id를 사용합니다. 다른 카드는 wallId를 사용하지 않습니다.
-ATTACK 외에는 카드 소모 → 턴 진행 → GAME_STATE입니다. ATTACK은 카드 소모 → PHASE_CHANGED(FPS) → GAME_STATE이며 보드 복귀 시 턴을 넘깁니다.
-COMEBACK은 상대가 최소 두 번 이동해야 합니다. 복귀 과정의 중간 경로를 재이동하는 것이 아니라 과거 위치로 복원하며, 성공 시 최근 기록 두 개를 제거합니다.
+card???꾩닔 臾몄옄?댁씠硫??꾩옱 蹂댁쑀??移대뱶?ъ빞 ?⑸땲?? BREAK??wallId??GAME_STATE.walls[].id瑜??ъ슜?⑸땲?? ?ㅻⅨ 移대뱶??wallId瑜??ъ슜?섏? ?딆뒿?덈떎.
+ATTACK ?몄뿉??移대뱶 ?뚮え ????吏꾪뻾 ??GAME_STATE?낅땲?? ATTACK? 移대뱶 ?뚮え ??PHASE_CHANGED(FPS) ??GAME_STATE?대ŉ 蹂대뱶 蹂듦? ???댁쓣 ?섍퉩?덈떎.
+COMEBACK? ?곷?媛 理쒖냼 ??踰??대룞?댁빞 ?⑸땲?? 蹂듦? 怨쇱젙??以묎컙 寃쎈줈瑜??ъ씠?숉븯??寃껋씠 ?꾨땲??怨쇨굅 ?꾩튂濡?蹂듭썝?섎ŉ, ?깃났 ??理쒓렐 湲곕줉 ??媛쒕? ?쒓굅?⑸땲??
 
-오류: 공통 게임 오류, NO_CARD, INVALID_TARGET, NO_HISTORY, OCCUPIED, PATH_BLOCKED.
-알 수 없는 카드 이름도 현재는 보유 검사에서 NO_CARD로 거절됩니다.
+?ㅻ쪟: 怨듯넻 寃뚯엫 ?ㅻ쪟, NO_CARD, INVALID_TARGET, NO_HISTORY, OCCUPIED, PATH_BLOCKED.
+?????녿뒗 移대뱶 ?대쫫???꾩옱??蹂댁쑀 寃?ъ뿉??NO_CARD濡?嫄곗젅?⑸땲??
 
-## 서버 이벤트 상세 예시
+## ?쒕쾭 ?대깽???곸꽭 ?덉떆
 
 ### WELCOME
 
-연결 직후 해당 클라이언트에 한 번 전송합니다.
+?곌껐 吏곹썑 ?대떦 ?대씪?댁뼵?몄뿉 ??踰??꾩넚?⑸땲??
 
 ```json
 {"type":"WELCOME","payload":{"protocolVersion":2,"boardSize":10}}
@@ -306,7 +308,7 @@ COMEBACK은 상대가 최소 두 번 이동해야 합니다. 복귀 과정의 �
 
 ### GAME_STARTED
 
-수신자 자신의 playerId를 포함합니다. 같은 방이어도 P1과 P2가 받는 playerId는 다릅니다.
+?섏떊???먯떊??playerId瑜??ы븿?⑸땲?? 媛숈? 諛⑹씠?대룄 P1怨?P2媛 諛쏅뒗 playerId???ㅻ쫭?덈떎.
 
 ```json
 {"type":"GAME_STARTED","payload":{"roomId":"room-example","playerId":"P1","boardSize":10}}
@@ -314,20 +316,20 @@ COMEBACK은 상대가 최소 두 번 이동해야 합니다. 복귀 과정의 �
 
 ### PHASE_CHANGED
 
-FPS 진입:
+FPS 吏꾩엯:
 
 ```json
 {"type":"PHASE_CHANGED","payload":{"phase":"FPS","fps":{"attacker":"P1","defender":"P2","durationSeconds":10,"endsAt":1793581210000,"reason":"CARD"}}}
 ```
 
-ATTACK 종료로 BOARD 복귀:
+ATTACK 醫낅즺濡?BOARD 蹂듦?:
 
 ```json
 {"type":"PHASE_CHANGED","payload":{"phase":"BOARD"}}
 ```
 
-BOARD 복귀 알림에는 fps 필드가 없습니다. 다음 GAME_STATE.fps는 null입니다.
-정상 종료 시 별도 PHASE_CHANGED(FINISHED)는 없고 GAME_STATE와 GAME_RESULT를 보냅니다.
+BOARD 蹂듦? ?뚮┝?먮뒗 fps ?꾨뱶媛 ?놁뒿?덈떎. ?ㅼ쓬 GAME_STATE.fps??null?낅땲??
+?뺤긽 醫낅즺 ??蹂꾨룄 PHASE_CHANGED(FINISHED)???녾퀬 GAME_STATE? GAME_RESULT瑜?蹂대깄?덈떎.
 
 ### GAME_RESULT
 
@@ -335,8 +337,8 @@ BOARD 복귀 알림에는 fps 필드가 없습니다. 다음 GAME_STATE.fps는 n
 {"type":"GAME_RESULT","payload":{"winner":"P2","reason":"DEFENDER_SURVIVED_30S"}}
 ```
 
-winner는 P1/P2입니다. 현재 실제 종료 경로는 GOAL 타이머 만료이며 reason은 DEFENDER_SURVIVED_30S입니다.
-먼저 GAME_STATE(phase=FINISHED, winner 설정, fps=null)를 전송한 뒤 GAME_RESULT를 보내고 방을 삭제합니다.
+winner??P1/P2?낅땲?? ?꾩옱 ?ㅼ젣 醫낅즺 寃쎈줈??GOAL ??대㉧ 留뚮즺?대ŉ reason? DEFENDER_SURVIVED_30S?낅땲??
+癒쇱? GAME_STATE(phase=FINISHED, winner ?ㅼ젙, fps=null)瑜??꾩넚????GAME_RESULT瑜?蹂대궡怨?諛⑹쓣 ??젣?⑸땲??
 
 ### ROOM_CLOSED / OPPONENT_DISCONNECTED
 
@@ -348,9 +350,9 @@ winner는 P1/P2입니다. 현재 실제 종료 경로는 GOAL 타이머 만료�
 {"type":"OPPONENT_DISCONNECTED","payload":{"roomId":"room-example","playerId":"P2","reason":"DISCONNECTED","reconnectSupported":false}}
 ```
 
-playerId는 이탈자입니다. 상대에게만 전송하며 자신에게 이탈 이벤트를 보내지 않습니다.
-두 경우 모두 방과 양쪽 세션을 해제하며 GAME_RESULT 없이 로비로 돌아갑니다.
-물리적인 네트워크 단절의 감지 시점은 소켓 close/error 감지에 따릅니다. 현재 서버 주도 heartbeat는 없습니다.
+playerId???댄깉?먯엯?덈떎. ?곷??먭쾶留??꾩넚?섎ŉ ?먯떊?먭쾶 ?댄깉 ?대깽?몃? 蹂대궡吏 ?딆뒿?덈떎.
+??寃쎌슦 紐⑤몢 諛⑷낵 ?묒そ ?몄뀡???댁젣?섎ŉ GAME_RESULT ?놁씠 濡쒕퉬濡??뚯븘媛묐땲??
+臾쇰━?곸씤 ?ㅽ듃?뚰겕 ?⑥젅??媛먯? ?쒖젏? ?뚯폆 close/error 媛먯????곕쫭?덈떎. ?꾩옱 ?쒕쾭 二쇰룄 heartbeat???놁뒿?덈떎.
 
 ### ACTION_REJECTED
 
@@ -358,134 +360,134 @@ playerId는 이탈자입니다. 상대에게만 전송하며 자신에게 이탈
 {"type":"ACTION_REJECTED","requestId":"move-1","payload":{"code":"NOT_YOUR_TURN","message":"Wait for your turn"}}
 ```
 
-code로 분기하고 message는 진단용으로 사용하세요. INVALID_JSON에는 requestId가 없습니다.
-requestId 타입 자체가 잘못되면 INVALID_MESSAGE 응답에 잘못된 원래 값이 포함될 수 있으므로 이 경우 ID 타입에 의존하지 마세요.
+code濡?遺꾧린?섍퀬 message??吏꾨떒?⑹쑝濡??ъ슜?섏꽭?? INVALID_JSON?먮뒗 requestId媛 ?놁뒿?덈떎.
+requestId ????먯껜媛 ?섎せ?섎㈃ INVALID_MESSAGE ?묐떟???섎せ???먮옒 媛믪씠 ?ы븿?????덉쑝誘濡???寃쎌슦 ID ??낆뿉 ?섏〈?섏? 留덉꽭??
 
-## GAME_STATE 필드 사전
+## GAME_STATE ?꾨뱶 ?ъ쟾
 
-GAME_STATE는 차이분이 아닌 전체 스냅샷입니다. 초기 예시는 위의 게임 요청 및 상태 절을 참고하세요.
-게임 시작, 성공한 보드 행동, FPS 진입·복귀, 최종 종료 시 양쪽에 보냅니다. GET_STATE에서는 요청자에게만 보냅니다.
+GAME_STATE??李⑥씠遺꾩씠 ?꾨땶 ?꾩껜 ?ㅻ깄?룹엯?덈떎. 珥덇린 ?덉떆???꾩쓽 寃뚯엫 ?붿껌 諛??곹깭 ?덉쓣 李멸퀬?섏꽭??
+寃뚯엫 ?쒖옉, ?깃났??蹂대뱶 ?됰룞, FPS 吏꾩엯쨌蹂듦?, 理쒖쥌 醫낅즺 ???묒そ??蹂대깄?덈떎. GET_STATE?먯꽌???붿껌?먯뿉寃뚮쭔 蹂대깄?덈떎.
 
-| payload 필드 | 타입 | 의미 |
+| payload ?꾨뱶 | ???| ?섎? |
 |---|---|---|
-| roomId | string | 게임 방 ID |
+| roomId | string | 寃뚯엫 諛?ID |
 | phase | string | BOARD / FPS / FINISHED |
-| boardSize | integer | 현재 10 |
-| turn | string | P1/P2. BOARD에서만 행동 권한으로 사용 |
-| turnNumber | integer | 초기 1. 턴 전환과 건너뛴 턴마다 증가 |
-| players | object | P1/P2를 키로 하는 상태 |
-| walls | object[] | 현재 설치된 벽 |
-| fps | object 또는 null | FPS 단계 정보 |
-| winner | string 또는 null | 미종료 null, 종료 시 P1/P2 |
+| boardSize | integer | ?꾩옱 10 |
+| turn | string | P1/P2. BOARD?먯꽌留??됰룞 沅뚰븳?쇰줈 ?ъ슜 |
+| turnNumber | integer | 珥덇린 1. ???꾪솚怨?嫄대꼫???대쭏??利앷? |
+| players | object | P1/P2瑜??ㅻ줈 ?섎뒗 ?곹깭 |
+| walls | object[] | ?꾩옱 ?ㅼ튂??踰?|
+| fps | object ?먮뒗 null | FPS ?④퀎 ?뺣낫 |
+| winner | string ?먮뒗 null | 誘몄쥌猷?null, 醫낅즺 ??P1/P2 |
 
-| players.P1 / players.P2 필드 | 타입 | 의미 |
+| players.P1 / players.P2 ?꾨뱶 | ???| ?섎? |
 |---|---|---|
-| x, y | integer | 현재 좌표, 각각 0~9 |
-| wallsLeft | integer | 남은 설치 횟수, 초기 10 |
-| cards | string[] | 현재 보유 카드. 상대 카드도 공개 |
-| skipTurns | integer | 앞으로 건너뛸 자기 턴 수 |
-| parkourMoves | integer | 남은 벽 무시 기회 |
+| x, y | integer | ?꾩옱 醫뚰몴, 媛곴컖 0~9 |
+| wallsLeft | integer | ?⑥? ?ㅼ튂 ?잛닔, 珥덇린 10 |
+| cards | string[] | ?꾩옱 蹂댁쑀 移대뱶. ?곷? 移대뱶??怨듦컻 |
+| skipTurns | integer | ?욎쑝濡?嫄대꼫???먭린 ????|
+| parkourMoves | integer | ?⑥? 踰?臾댁떆 湲고쉶 |
 
-서버 내부의 history 및 player.id는 전송하지 않습니다.
+?쒕쾭 ?대???history 諛?player.id???꾩넚?섏? ?딆뒿?덈떎.
 
 ```json
 {"id":"w-example","x":3,"y":2,"orientation":"H","owner":"P1"}
 ```
 
-| walls[] 필드 | 타입 | 의미 |
+| walls[] ?꾨뱶 | ???| ?섎? |
 |---|---|---|
-| id | string | 서버 발급 ID, BREAK 대상으로 사용 |
-| x, y | integer | 기준 좌표 0~8 |
+| id | string | ?쒕쾭 諛쒓툒 ID, BREAK ??곸쑝濡??ъ슜 |
+| x, y | integer | 湲곗? 醫뚰몴 0~8 |
 | orientation | string | H/V |
-| owner | string | 설치자 P1/P2 |
+| owner | string | ?ㅼ튂??P1/P2 |
 
-| fps 필드 | 타입 | 의미 |
+| fps ?꾨뱶 | ???| ?섎? |
 |---|---|---|
-| attacker | string | 공격자 P1/P2 |
-| defender | string | 방어자 P1/P2 |
-| durationSeconds | number | 기본 GOAL 30 / CARD 10, 서버 설정값 |
-| endsAt | number | 종료 예정 Unix 시각, 밀리초 |
+| attacker | string | 怨듦꺽??P1/P2 |
+| defender | string | 諛⑹뼱??P1/P2 |
+| durationSeconds | number | 湲곕낯 GOAL 30 / CARD 10, ?쒕쾭 ?ㅼ젙媛?|
+| endsAt | number | 醫낅즺 ?덉젙 Unix ?쒓컖, 諛由ъ큹 |
 | reason | string | GOAL / CARD |
 
-남은 시간 표시는 서버 시각을 고려하여 계산하되 실제 단계 종료는 서버 이벤트를 따릅니다.
-타이머 검사는 현재 200ms 간격이며 이벤트 루프 지연으로 더 늦어질 수 있습니다. 시간 표시를 위한 주기적 GAME_STATE 방송은 없습니다.
-현재 FPS에는 별도 플레이어 위치, 체력, 탄약, 무기, 장애물 스키마가 없습니다.
+?⑥? ?쒓컙 ?쒖떆???쒕쾭 ?쒓컖??怨좊젮?섏뿬 怨꾩궛?섎릺 ?ㅼ젣 ?④퀎 醫낅즺???쒕쾭 ?대깽?몃? ?곕쫭?덈떎.
+??대㉧ 寃?щ뒗 ?꾩옱 200ms 媛꾧꺽?대ŉ ?대깽??猷⑦봽 吏?곗쑝濡?????뼱吏????덉뒿?덈떎. ?쒓컙 ?쒖떆瑜??꾪븳 二쇨린??GAME_STATE 諛⑹넚? ?놁뒿?덈떎.
+?꾩옱 FPS?먮뒗 蹂꾨룄 ?뚮젅?댁뼱 ?꾩튂, 泥대젰, ?꾩빟, 臾닿린, ?μ븷臾??ㅽ궎留덇? ?놁뒿?덈떎.
 
-## 전체 오류 코드
+## ?꾩껜 ?ㅻ쪟 肄붾뱶
 
-| code | 조건 | 권장 처리 |
+| code | 議곌굔 | 沅뚯옣 泥섎━ |
 |---|---|---|
-| INVALID_JSON | JSON 파싱 실패 | 직렬화 확인 |
-| INVALID_MESSAGE | 공통 봉투의 필수 필드 또는 타입 오류 | 메시지 수정 |
-| ALREADY_IN_ROOM | 방 참여 중 생성·입장 | 먼저 퇴장 |
-| INVALID_ROOM_NAME | 방 이름 타입·길이 오류 | 이름 수정 |
-| INVALID_ROOM_ID | roomId 누락·타입 오류·빈 값 | 목록에서 받은 ID 사용 |
-| ROOM_NOT_FOUND | 방이 없거나 방장 연결 종료 | 목록 갱신 |
-| ROOM_FULL | WAITING이 아닌 방 입장 | 다른 방 선택 |
-| NOT_IN_ROOM | 방 없이 퇴장·게임 요청 | 생성 또는 입장 |
-| GAME_NOT_STARTED | 대기방에서 게임 요청 | 두 번째 참가자 대기 |
-| MATCHMAKING_REMOVED | MATCH_JOIN/MATCH_CANCEL 요청 | 방 API 사용 |
-| WRONG_PHASE | BOARD 외 단계에서 보드 행동 | 단계 전환 대기 |
-| NOT_YOUR_TURN | 자기 턴이 아님 | 내 턴 대기 |
-| INVALID_COORD | MOVE 좌표가 정수 0~9가 아님 | 좌표 수정 |
-| OCCUPIED | 이동·복귀 칸에 상대 말 | 다른 행동 선택 |
-| INVALID_MOVE | 직교 한 칸 이동이 아님 | 인접 칸 선택 |
-| WALL_BLOCKED | 벽 차단 및 PARKOUR 없음 | 다른 경로 선택 |
-| NO_WALLS | 벽 재고 없음 | 다른 행동 선택 |
-| INVALID_WALL | 벽 좌표·방향 오류 또는 겹침·교차 | 배치 수정 |
-| PATH_BLOCKED | 설치·복귀 후 목표 경로 없음 | 다른 행동 선택 |
-| NO_CARD | 카드 누락·알 수 없는 카드·미보유·소모됨 | 최신 cards 확인 |
-| INVALID_TARGET | BREAK 대상 벽 없음 | 최신 walls 확인 |
-| NO_HISTORY | COMEBACK 대상 이동 두 번 미만 | 다른 행동 선택 |
-| NOT_IMPLEMENTED | 시작된 게임에서 미지원 type | 지원 API 확인 |
-| INVALID_CARD | 엔진 내부 미지원 카드 분기 | 기본 카드 구성에서는 도달하지 않음 |
-| UNKNOWN_ACTION | 엔진 내부 미지원 행동 분기 | 현재 WebSocket 라우팅으로는 도달하지 않음 |
+| INVALID_JSON | JSON ?뚯떛 ?ㅽ뙣 | 吏곷젹???뺤씤 |
+| INVALID_MESSAGE | 怨듯넻 遊됲닾???꾩닔 ?꾨뱶 ?먮뒗 ????ㅻ쪟 | 硫붿떆吏 ?섏젙 |
+| ALREADY_IN_ROOM | 諛?李몄뿬 以??앹꽦쨌?낆옣 | 癒쇱? ?댁옣 |
+| INVALID_ROOM_NAME | 諛??대쫫 ??끒룰만???ㅻ쪟 | ?대쫫 ?섏젙 |
+| INVALID_ROOM_ID | roomId ?꾨씫쨌????ㅻ쪟쨌鍮?媛?| 紐⑸줉?먯꽌 諛쏆? ID ?ъ슜 |
+| ROOM_NOT_FOUND | 諛⑹씠 ?녾굅??諛⑹옣 ?곌껐 醫낅즺 | 紐⑸줉 媛깆떊 |
+| ROOM_FULL | WAITING???꾨땶 諛??낆옣 | ?ㅻⅨ 諛??좏깮 |
+| NOT_IN_ROOM | 諛??놁씠 ?댁옣쨌寃뚯엫 ?붿껌 | ?앹꽦 ?먮뒗 ?낆옣 |
+| GAME_NOT_STARTED | ?湲곕갑?먯꽌 寃뚯엫 ?붿껌 | ??踰덉㎏ 李멸????湲?|
+| MATCHMAKING_REMOVED | MATCH_JOIN/MATCH_CANCEL ?붿껌 | 諛?API ?ъ슜 |
+| WRONG_PHASE | BOARD ???④퀎?먯꽌 蹂대뱶 ?됰룞 | ?④퀎 ?꾪솚 ?湲?|
+| NOT_YOUR_TURN | ?먭린 ?댁씠 ?꾨떂 | ?????湲?|
+| INVALID_COORD | MOVE 醫뚰몴媛 ?뺤닔 0~9媛 ?꾨떂 | 醫뚰몴 ?섏젙 |
+| OCCUPIED | ?대룞쨌蹂듦? 移몄뿉 ?곷? 留?| ?ㅻⅨ ?됰룞 ?좏깮 |
+| INVALID_MOVE | 吏곴탳 ??移??대룞???꾨떂 | ?몄젒 移??좏깮 |
+| WALL_BLOCKED | 踰?李⑤떒 諛?PARKOUR ?놁쓬 | ?ㅻⅨ 寃쎈줈 ?좏깮 |
+| NO_WALLS | 踰??ш퀬 ?놁쓬 | ?ㅻⅨ ?됰룞 ?좏깮 |
+| INVALID_WALL | 踰?醫뚰몴쨌諛⑺뼢 ?ㅻ쪟 ?먮뒗 寃뱀묠쨌援먯감 | 諛곗튂 ?섏젙 |
+| PATH_BLOCKED | ?ㅼ튂쨌蹂듦? ??紐⑺몴 寃쎈줈 ?놁쓬 | ?ㅻⅨ ?됰룞 ?좏깮 |
+| NO_CARD | 移대뱶 ?꾨씫쨌?????녿뒗 移대뱶쨌誘몃낫?졖룹냼紐⑤맖 | 理쒖떊 cards ?뺤씤 |
+| INVALID_TARGET | BREAK ???踰??놁쓬 | 理쒖떊 walls ?뺤씤 |
+| NO_HISTORY | COMEBACK ????대룞 ??踰?誘몃쭔 | ?ㅻⅨ ?됰룞 ?좏깮 |
+| NOT_IMPLEMENTED | ?쒖옉??寃뚯엫?먯꽌 誘몄???type | 吏??API ?뺤씤 |
+| INVALID_CARD | ?붿쭊 ?대? 誘몄???移대뱶 遺꾧린 | 湲곕낯 移대뱶 援ъ꽦?먯꽌???꾨떖?섏? ?딆쓬 |
+| UNKNOWN_ACTION | ?붿쭊 ?대? 誘몄????됰룞 遺꾧린 | ?꾩옱 WebSocket ?쇱슦?낆쑝濡쒕뒗 ?꾨떖?섏? ?딆쓬 |
 
-공통 게임 오류는 NOT_IN_ROOM, ROOM_NOT_FOUND, GAME_NOT_STARTED, WRONG_PHASE, NOT_YOUR_TURN입니다.
-GET_STATE에는 WRONG_PHASE/NOT_YOUR_TURN 검사를 적용하지 않습니다.
+怨듯넻 寃뚯엫 ?ㅻ쪟??NOT_IN_ROOM, ROOM_NOT_FOUND, GAME_NOT_STARTED, WRONG_PHASE, NOT_YOUR_TURN?낅땲??
+GET_STATE?먮뒗 WRONG_PHASE/NOT_YOUR_TURN 寃?щ? ?곸슜?섏? ?딆뒿?덈떎.
 
-### 검증 및 오류 우선순위
+### 寃利?諛??ㅻ쪟 ?곗꽑?쒖쐞
 
-첫 실패만 응답합니다. 여러 조건을 위반하면 아래 순서에 따라 코드가 달라집니다.
+泥??ㅽ뙣留??묐떟?⑸땲?? ?щ윭 議곌굔???꾨컲?섎㈃ ?꾨옒 ?쒖꽌???곕씪 肄붾뱶媛 ?щ씪吏묐땲??
 
-1. JSON 파싱 → 공통 봉투 검증.
-2. PING, 방 API, 제거된 매칭 API 처리. 이 단계는 게임 세션 검사 전입니다.
-3. 나머지는 세션 → 방 존재 → 게임 시작 여부 검사.
-4. MOVE/PLACE_WALL/USE_CARD는 BOARD 여부 → 자기 턴 여부 → 개별 검증.
-5. MOVE: 좌표 → 점유 → 거리 → 벽. PLACE_WALL: 재고 → 형식·충돌 → 경로. USE_CARD: 보유 → 카드별 대상 검사.
-6. 그 밖의 type은 시작된 게임에서 NOT_IMPLEMENTED. 로비에서는 NOT_IN_ROOM, 대기방에서는 GAME_NOT_STARTED.
+1. JSON ?뚯떛 ??怨듯넻 遊됲닾 寃利?
+2. PING, 諛?API, ?쒓굅??留ㅼ묶 API 泥섎━. ???④퀎??寃뚯엫 ?몄뀡 寃???꾩엯?덈떎.
+3. ?섎㉧吏???몄뀡 ??諛?議댁옱 ??寃뚯엫 ?쒖옉 ?щ? 寃??
+4. MOVE/PLACE_WALL/USE_CARD??BOARD ?щ? ???먭린 ???щ? ??媛쒕퀎 寃利?
+5. MOVE: 醫뚰몴 ???먯쑀 ??嫄곕━ ??踰? PLACE_WALL: ?ш퀬 ???뺤떇쨌異⑸룎 ??寃쎈줈. USE_CARD: 蹂댁쑀 ??移대뱶蹂????寃??
+6. 洹?諛뽰쓽 type? ?쒖옉??寃뚯엫?먯꽌 NOT_IMPLEMENTED. 濡쒕퉬?먯꽌??NOT_IN_ROOM, ?湲곕갑?먯꽌??GAME_NOT_STARTED.
 
-따라서 FPS_INPUT, HIT, KILL, WIN도 지원되지 않으며 성공 응답이나 승패 확정 기능이 없습니다.
+?곕씪??FPS_INPUT, HIT, KILL, WIN??吏?먮릺吏 ?딆쑝硫??깃났 ?묐떟?대굹 ?뱁뙣 ?뺤젙 湲곕뒫???놁뒿?덈떎.
 
-## 상태 전이와 수신 순서
+## ?곹깭 ?꾩씠? ?섏떊 ?쒖꽌
 
 ```text
-연결 → WELCOME → 로비
+?곌껐 ??WELCOME ??濡쒕퉬
 
-ROOM_CREATE → ROOM_CREATED(P1) → WAITING
-ROOM_JOIN   → 입장자 ROOM_JOINED(P2)
-            → 양쪽 GAME_STARTED(각자 자신의 ID)
-            → 양쪽 GAME_STATE(BOARD)
+ROOM_CREATE ??ROOM_CREATED(P1) ??WAITING
+ROOM_JOIN   ???낆옣??ROOM_JOINED(P2)
+            ???묒そ GAME_STARTED(媛곸옄 ?먯떊??ID)
+            ???묒そ GAME_STATE(BOARD)
 
-일반 보드 행동 성공 → 다음 턴 계산 → 양쪽 GAME_STATE
-목표 도달 / ATTACK  → PHASE_CHANGED(FPS) → GAME_STATE(FPS)
-ATTACK 시간 만료   → 다음 턴 계산 → PHASE_CHANGED(BOARD) → GAME_STATE(BOARD)
-GOAL 시간 만료     → GAME_STATE(FINISHED) → GAME_RESULT → 방·세션 해제
+?쇰컲 蹂대뱶 ?됰룞 ?깃났 ???ㅼ쓬 ??怨꾩궛 ???묒そ GAME_STATE
+紐⑺몴 ?꾨떖 / ATTACK  ??PHASE_CHANGED(FPS) ??GAME_STATE(FPS)
+ATTACK ?쒓컙 留뚮즺   ???ㅼ쓬 ??怨꾩궛 ??PHASE_CHANGED(BOARD) ??GAME_STATE(BOARD)
+GOAL ?쒓컙 留뚮즺     ??GAME_STATE(FINISHED) ??GAME_RESULT ??諛㈑룹꽭???댁젣
 
-ROOM_LEAVE         → 상대 ROOM_CLOSED → 방 해제 → 요청자 ROOM_LEFT
-소켓 close/error   → 상대 OPPONENT_DISCONNECTED → 방 해제
+ROOM_LEAVE         ???곷? ROOM_CLOSED ??諛??댁젣 ???붿껌??ROOM_LEFT
+?뚯폆 close/error   ???곷? OPPONENT_DISCONNECTED ??諛??댁젣
 ```
 
-위 순서는 각 연결 내부 기준입니다. 서로 다른 연결의 실제 수신 시점은 다를 수 있습니다.
-FREEZE 적용으로 다음 차례가 건너뛰어지면 같은 플레이어가 연속 행동할 수 있습니다. skipTurns 감소는 턴 계산 시 즉시 반영됩니다.
-벽 BFS는 벽만 고려하고 상대 말 점유나 PARKOUR 보유는 고려하지 않습니다.
-종료·퇴장 후 같은 방 재시작이나 자동 재매칭은 없으며 다시 생성·입장해야 합니다.
+???쒖꽌??媛??곌껐 ?대? 湲곗??낅땲?? ?쒕줈 ?ㅻⅨ ?곌껐???ㅼ젣 ?섏떊 ?쒖젏? ?ㅻ? ???덉뒿?덈떎.
+FREEZE ?곸슜?쇰줈 ?ㅼ쓬 李⑤?媛 嫄대꼫?곗뼱吏硫?媛숈? ?뚮젅?댁뼱媛 ?곗냽 ?됰룞?????덉뒿?덈떎. skipTurns 媛먯냼????怨꾩궛 ??利됱떆 諛섏쁺?⑸땲??
+踰?BFS??踰쎈쭔 怨좊젮?섍퀬 ?곷? 留??먯쑀??PARKOUR 蹂댁쑀??怨좊젮?섏? ?딆뒿?덈떎.
+醫낅즺쨌?댁옣 ??媛숈? 諛??ъ떆?묒씠???먮룞 ?щℓ移?? ?놁쑝硫??ㅼ떆 ?앹꽦쨌?낆옣?댁빞 ?⑸땲??
 
-## Unity 메서드 대응 및 지원 범위
+## Unity 硫붿꽌?????諛?吏??踰붿쐞
 
-| TrapWarsNetworkClient 메서드 | 요청 |
+| TrapWarsNetworkClient 硫붿꽌??| ?붿껌 |
 |---|---|
-| Connect() | WebSocket 연결 |
+| Connect() | WebSocket ?곌껐 |
 | RequestRooms() | ROOM_LIST |
 | CreateRoom(name) | ROOM_CREATE |
 | JoinRoom(roomId) | ROOM_JOIN |
@@ -494,10 +496,11 @@ FREEZE 적용으로 다음 차례가 건너뛰어지면 같은 플레이어가 �
 | Move(x,y) | MOVE |
 | PlaceWall(x,y,orientation) | PLACE_WALL |
 | UseCard(card,wallId) | USE_CARD |
-| Send(type,payload) | 지원 메시지 직접 전송, PING 등 |
+| Send(type,payload) | 吏??硫붿떆吏 吏곸젒 ?꾩넚, PING ??|
 
-OnMessage를 구독하여 처리하며 예제 클라이언트는 메인 스레드 Update에서 수신 이벤트를 전달합니다.
-방 목록 화면은 Unity에서 구현해야 합니다. ROOM_LEFT/ROOM_CLOSED/OPPONENT_DISCONNECTED에서는 방과 플레이어 ID를 지우고 로비로 돌아가세요.
+OnMessage瑜?援щ룆?섏뿬 泥섎━?섎ŉ ?덉젣 ?대씪?댁뼵?몃뒗 硫붿씤 ?ㅻ젅??Update?먯꽌 ?섏떊 ?대깽?몃? ?꾨떖?⑸땲??
+諛?紐⑸줉 ?붾㈃? Unity?먯꽌 援ы쁽?댁빞 ?⑸땲?? ROOM_LEFT/ROOM_CLOSED/OPPONENT_DISCONNECTED?먯꽌??諛⑷낵 ?뚮젅?댁뼱 ID瑜?吏?곌퀬 濡쒕퉬濡??뚯븘媛?몄슂.
 
-현재 미지원: 인증, 비밀번호, 방 이름 변경, 강제 추방, 준비/시작 버튼, 방장 위임, 관전, 재접속, 저장·통계, 실제 FPS 전투 및 FPS 입력 API.
-카드 지급·밸런스, ATTACK 전투 승리 시 전체 게임 종료 여부는 임시 또는 미확정 규칙입니다.
+?꾩옱 誘몄??? ?몄쬆, 鍮꾨?踰덊샇, 諛??대쫫 蹂寃? 媛뺤젣 異붾갑, 以鍮??쒖옉 踰꾪듉, 諛⑹옣 ?꾩엫, 愿?? ?ъ젒?? ??Β룻넻怨? ?ㅼ젣 FPS ?꾪닾 諛?FPS ?낅젰 API.
+移대뱶 吏湲됀룸갭?곗뒪, ATTACK ?꾪닾 ?밸━ ???꾩껜 寃뚯엫 醫낅즺 ?щ????꾩떆 ?먮뒗 誘명솗??洹쒖튃?낅땲??
+
