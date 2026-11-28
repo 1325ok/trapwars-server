@@ -1,4 +1,4 @@
-> Protocol v3 update: nicknames are mandatory; both players must send ROOM_READY before GAME_STARTED. See [READY_FLOW.md](READY_FLOW.md) for the current room schema and deployment steps. The original v2 reference below describes the prior instant-start flow.
+> Protocol v4 adds optional password-protected rooms. See [PASSWORD_ROOMS.md](PASSWORD_ROOMS.md) for password payloads and deployment. Nicknames and both-ready start remain as described in [READY_FLOW.md](READY_FLOW.md). The original v2 reference below describes the prior instant-start flow.
 
 # WebSocket API 紐낆꽭
 

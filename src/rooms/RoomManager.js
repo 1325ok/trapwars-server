@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 import { GAME_CONFIG } from '../config/gameConfig.js';
 import { createInitialGameState, publicState } from '../game/GameState.js';
@@ -13,7 +13,7 @@ export class RoomManager {
   listRooms() {
     return [...this.rooms.values()].map(room => ({
       roomId: room.id, name: room.name, status: room.status,
-      playerCount: Object.keys(room.sockets).length, maxPlayers: 2
+      playerCount: Object.keys(room.sockets).length, maxPlayers: 2, hasPassword: !!room.passwordHash
     }));
   }
 
@@ -23,7 +23,7 @@ export class RoomManager {
   }
 
   roomInfo(room) {
-    return { roomId: room.id, name: room.name, status: room.status,
+    return { roomId: room.id, name: room.name, status: room.status, hasPassword: !!room.passwordHash,
       maxPlayers: 2, players: Object.keys(room.sockets).map(playerId => ({
         playerId, nickname: room.nicknames[playerId], ready: room.ready[playerId]
       })) };
@@ -33,15 +33,19 @@ export class RoomManager {
     for (const ws of Object.values(room.sockets)) send(ws, 'ROOM_UPDATED', this.roomInfo(room), requestId);
   }
 
-  createRoom(socket, name = 'Trap Wars', requestId, nickname) {
+  createRoom(socket, name = 'Trap Wars', requestId, nickname, password = null) {
     if (this.getSession(socket)) return fail(socket, requestId, 'ALREADY_IN_ROOM', 'Leave your current room first');
     if (!this.validNickname(nickname)) return fail(socket, requestId, 'INVALID_NICKNAME', 'Nickname must be 1 to 16 characters');
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 40) {
       return fail(socket, requestId, 'INVALID_ROOM_NAME', 'Name must be 1 to 40 characters');
     }
+    if (password !== null && (typeof password !== 'string' || !password.trim() || password.length > 32 || /[\u0000-\u001f\u007f]/.test(password)))
+      return fail(socket, requestId, 'INVALID_PASSWORD', 'Password must be 1 to 32 characters');
+    const passwordSalt = password === null ? null : randomBytes(16);
+    const passwordHash = password === null ? null : scryptSync(password, passwordSalt, 32);
     const roomId = `room-${randomUUID()}`;
     const room = { id: roomId, name: name.trim(), status: 'WAITING', sockets: { P1: socket },
-      nicknames: { P1: nickname.trim() }, ready: { P1: false }, state: null };
+      nicknames: { P1: nickname.trim() }, ready: { P1: false }, state: null, passwordSalt, passwordHash };
     this.rooms.set(roomId, room);
     this.sessions.set(socket, { roomId, playerId: 'P1' });
     send(socket, 'ROOM_CREATED', { ...this.roomInfo(room), playerId: 'P1' }, requestId);
@@ -49,7 +53,7 @@ export class RoomManager {
     return room;
   }
 
-  joinRoom(socket, roomId, requestId, nickname) {
+  joinRoom(socket, roomId, requestId, nickname, password = null) {
     if (this.getSession(socket)) return fail(socket, requestId, 'ALREADY_IN_ROOM', 'Leave your current room first');
     if (!this.validNickname(nickname)) return fail(socket, requestId, 'INVALID_NICKNAME', 'Nickname must be 1 to 16 characters');
     if (typeof roomId !== 'string' || !roomId) return fail(socket, requestId, 'INVALID_ROOM_ID', 'roomId is required');
@@ -59,6 +63,13 @@ export class RoomManager {
     if (room.sockets.P1.readyState !== 1) {
       this.destroyRoom(roomId);
       return fail(socket, requestId, 'ROOM_NOT_FOUND', 'Host disconnected');
+    }
+    if (room.passwordHash) {
+      if (password === null || password === undefined || password === '')
+        return fail(socket, requestId, 'PASSWORD_REQUIRED', 'Password is required');
+      if (typeof password !== 'string' || password.length > 32 ||
+          !timingSafeEqual(scryptSync(password, room.passwordSalt, 32), room.passwordHash))
+        return fail(socket, requestId, 'INCORRECT_PASSWORD', 'Password does not match');
     }
     room.sockets.P2 = socket;
     room.nicknames.P2 = nickname.trim();
