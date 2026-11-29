@@ -29,7 +29,7 @@ export function createServer(port = Number(process.env.PORT || 8765)) {
   wss.on('close', () => clearInterval(fpsTimer));
 
   wss.on('connection', (ws) => {
-    send(ws, 'WELCOME', { protocolVersion: 4, boardSize: GAME_CONFIG.boardSize, features: { passwordRooms: true } });
+    send(ws, 'WELCOME', { protocolVersion: 5, boardSize: GAME_CONFIG.boardSize, features: { passwordRooms: true, cosmeticLoadouts: true } });
 
     ws.on('message', (data) => {
       let msg;
@@ -53,10 +53,10 @@ export function createServer(port = Number(process.env.PORT || 8765)) {
         return send(ws, 'ROOM_LIST', { rooms: roomManager.listRooms() }, msg.requestId);
       }
       if (msg.type === 'ROOM_CREATE') {
-        return roomManager.createRoom(ws, msg.payload?.name, msg.requestId, msg.payload?.nickname, msg.payload?.password ?? null);
+        return roomManager.createRoom(ws, msg.payload?.name, msg.requestId, msg.payload?.nickname, msg.payload?.password ?? null, msg.payload?.cosmetics ?? null);
       }
       if (msg.type === 'ROOM_JOIN') {
-        return roomManager.joinRoom(ws, msg.payload?.roomId, msg.requestId, msg.payload?.nickname, msg.payload?.password ?? null);
+        return roomManager.joinRoom(ws, msg.payload?.roomId, msg.requestId, msg.payload?.nickname, msg.payload?.password ?? null, msg.payload?.cosmetics ?? null);
       }
       if (msg.type === 'ROOM_READY') return roomManager.setReady(ws, msg.payload?.ready, msg.requestId);
       if (msg.type === 'ROOM_LEAVE') {

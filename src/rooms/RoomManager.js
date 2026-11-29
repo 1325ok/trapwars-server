@@ -3,6 +3,7 @@ import { randomUUID, randomBytes, scryptSync, timingSafeEqual } from 'node:crypt
 import { GAME_CONFIG } from '../config/gameConfig.js';
 import { createInitialGameState, publicState } from '../game/GameState.js';
 import { send, fail } from '../network/protocol.js';
+import { COSMETICS } from '../config/cosmeticCatalog.js';
 
 export class RoomManager {
   constructor() {
@@ -22,10 +23,21 @@ export class RoomManager {
       nickname.trim().length <= 16 && !/[\u0000-\u001f\u007f]/.test(nickname);
   }
 
+  normalizeCosmetics(value) {
+    if (value != null && (typeof value !== 'object' || Array.isArray(value))) return null;
+    const result = {};
+    for (const category of ['player', 'gun1', 'gun2']) {
+      const id = value?.[category] ?? COSMETICS.find(x => x.category === category && x.defaultItem).id;
+      if (!COSMETICS.some(x => x.id === id && x.category === category)) return null;
+      result[category] = id;
+    }
+    return Object.freeze(result);
+  }
+
   roomInfo(room) {
     return { roomId: room.id, name: room.name, status: room.status, hasPassword: !!room.passwordHash,
       maxPlayers: 2, players: Object.keys(room.sockets).map(playerId => ({
-        playerId, nickname: room.nicknames[playerId], ready: room.ready[playerId]
+        playerId, nickname: room.nicknames[playerId], ready: room.ready[playerId], cosmetics: { ...room.cosmetics[playerId] }
       })) };
   }
 
@@ -33,7 +45,7 @@ export class RoomManager {
     for (const ws of Object.values(room.sockets)) send(ws, 'ROOM_UPDATED', this.roomInfo(room), requestId);
   }
 
-  createRoom(socket, name = 'Trap Wars', requestId, nickname, password = null) {
+  createRoom(socket, name = 'Trap Wars', requestId, nickname, password = null, cosmetics = null) {
     if (this.getSession(socket)) return fail(socket, requestId, 'ALREADY_IN_ROOM', 'Leave your current room first');
     if (!this.validNickname(nickname)) return fail(socket, requestId, 'INVALID_NICKNAME', 'Nickname must be 1 to 16 characters');
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 40) {
@@ -41,11 +53,13 @@ export class RoomManager {
     }
     if (password !== null && (typeof password !== 'string' || !password.trim() || password.length > 32 || /[\u0000-\u001f\u007f]/.test(password)))
       return fail(socket, requestId, 'INVALID_PASSWORD', 'Password must be 1 to 32 characters');
+    const loadout = this.normalizeCosmetics(cosmetics);
+    if (!loadout) return fail(socket, requestId, 'INVALID_COSMETICS', 'Unknown skin or wrong category');
     const passwordSalt = password === null ? null : randomBytes(16);
     const passwordHash = password === null ? null : scryptSync(password, passwordSalt, 32);
     const roomId = `room-${randomUUID()}`;
     const room = { id: roomId, name: name.trim(), status: 'WAITING', sockets: { P1: socket },
-      nicknames: { P1: nickname.trim() }, ready: { P1: false }, state: null, passwordSalt, passwordHash };
+      nicknames: { P1: nickname.trim() }, ready: { P1: false }, cosmetics: { P1: loadout }, state: null, passwordSalt, passwordHash };
     this.rooms.set(roomId, room);
     this.sessions.set(socket, { roomId, playerId: 'P1' });
     send(socket, 'ROOM_CREATED', { ...this.roomInfo(room), playerId: 'P1' }, requestId);
@@ -53,7 +67,7 @@ export class RoomManager {
     return room;
   }
 
-  joinRoom(socket, roomId, requestId, nickname, password = null) {
+  joinRoom(socket, roomId, requestId, nickname, password = null, cosmetics = null) {
     if (this.getSession(socket)) return fail(socket, requestId, 'ALREADY_IN_ROOM', 'Leave your current room first');
     if (!this.validNickname(nickname)) return fail(socket, requestId, 'INVALID_NICKNAME', 'Nickname must be 1 to 16 characters');
     if (typeof roomId !== 'string' || !roomId) return fail(socket, requestId, 'INVALID_ROOM_ID', 'roomId is required');
@@ -71,7 +85,10 @@ export class RoomManager {
           !timingSafeEqual(scryptSync(password, room.passwordSalt, 32), room.passwordHash))
         return fail(socket, requestId, 'INCORRECT_PASSWORD', 'Password does not match');
     }
+    const loadout = this.normalizeCosmetics(cosmetics);
+    if (!loadout) return fail(socket, requestId, 'INVALID_COSMETICS', 'Unknown skin or wrong category');
     room.sockets.P2 = socket;
+    room.cosmetics.P2 = loadout;
     room.nicknames.P2 = nickname.trim();
     room.ready.P2 = false;
     this.sessions.set(socket, { roomId, playerId: 'P2' });

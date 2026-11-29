@@ -27,8 +27,8 @@ test('two players wait for both ready; names and readiness are broadcast; starts
   assert.equal(room.status, 'READY_CHECK'); assert.equal(room.state, null);
   assert.equal(a.messages.some(x => x.type === 'GAME_STARTED'), false);
   assert.deepEqual(a.messages.at(-1).payload.players, [
-    { playerId: 'P1', nickname: 'Alpha', ready: false },
-    { playerId: 'P2', nickname: 'Beta', ready: false }
+    { playerId: 'P1', nickname: 'Alpha', ready: false, cosmetics: m.normalizeCosmetics(null) },
+    { playerId: 'P2', nickname: 'Beta', ready: false, cosmetics: m.normalizeCosmetics(null) }
   ]);
   m.setReady(a, true, 'r1'); m.setReady(a, true, 'r2');
   assert.equal(room.state, null);
