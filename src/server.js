@@ -22,14 +22,14 @@ export function createServer(port = Number(process.env.PORT || 8765)) {
 
   const fpsTimer = setInterval(() => {
     for (const room of roomManager.rooms.values()) {
-      if (room.state) fpsEngine.update(room);
+      if (room.state) { fpsEngine.update(room); gameEngine.update(room); }
     }
   }, GAME_CONFIG.fps.tickMs);
 
   wss.on('close', () => clearInterval(fpsTimer));
 
   wss.on('connection', (ws) => {
-    send(ws, 'WELCOME', { protocolVersion: 5, boardSize: GAME_CONFIG.boardSize, features: { passwordRooms: true, cosmeticLoadouts: true } });
+    send(ws, 'WELCOME', { protocolVersion: 6, boardSize: GAME_CONFIG.boardSize, features: { passwordRooms: true, cosmeticLoadouts: true, authoritativeGameplay: true, specialCardTiles: true, turnTimer: true } });
 
     ws.on('message', (data) => {
       let msg;
@@ -80,12 +80,29 @@ export function createServer(port = Number(process.env.PORT || 8765)) {
         return fail(ws, msg.requestId, 'GAME_NOT_STARTED', 'Waiting for another player');
       }
 
-      if (['MOVE', 'PLACE_WALL', 'USE_CARD'].includes(msg.type)) {
+      if (msg.type === 'FPS_POSITION') {
+        if (room.state.phase !== GAME_CONFIG.phases.FPS) return fail(ws, msg.requestId, 'WRONG_PHASE', 'Not in shootout');
+        const { x, y, aimX, aimY } = msg.payload ?? {};
+        if (![x, y, aimX, aimY].every(Number.isFinite) || Math.abs(x) > 100 || Math.abs(y) > 100 || Math.abs(aimX) > 1.01 || Math.abs(aimY) > 1.01)
+          return fail(ws, msg.requestId, 'INVALID_POSITION', 'Invalid shootout position');
+        room.state.fps.positions[session.playerId] = { x, y, aimX, aimY };
+        for (const peer of Object.values(room.sockets)) send(peer, 'FPS_STATE', { playerId: session.playerId, x, y, aimX, aimY });
+        return;
+      }
+      if (msg.type === 'FPS_HIT') {
+        if (room.state.phase !== GAME_CONFIG.phases.FPS) return fail(ws, msg.requestId, 'WRONG_PHASE', 'Not in shootout');
+        if (session.playerId !== room.state.fps.attacker) return fail(ws, msg.requestId, 'NOT_SHOOTER', 'Only the attacking player can confirm a hit');
+        return gameEngine.finishGame(room, session.playerId, 'ATTACK_HIT');
+      }
+
+      if (['MOVE', 'PLACE_WALL', 'USE_CARD', 'DRAW_CARD'].includes(msg.type)) {
         return gameEngine.handleAction(room, session.playerId, msg, ws);
       }
 
       if (msg.type === 'GET_STATE') {
-        return send(ws, 'GAME_STATE', publicState(room.state), msg.requestId);
+        const payload = publicState(room.state, session.playerId);
+        payload.playerId = session.playerId;
+        return send(ws, 'GAME_STATE', payload, msg.requestId);
       }
 
       return fail(ws, msg.requestId, 'NOT_IMPLEMENTED', 'This message is not implemented in v0.1');

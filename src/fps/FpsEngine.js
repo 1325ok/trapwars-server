@@ -1,5 +1,4 @@
 import { GAME_CONFIG } from '../config/gameConfig.js';
-import { advanceTurn } from '../game/TurnManager.js';
 
 export class FpsEngine {
   constructor(gameEngine) {
@@ -20,7 +19,7 @@ export class FpsEngine {
 
     state.phase = GAME_CONFIG.phases.BOARD;
     state.fps = null;
-    advanceTurn(state, attacker);
+    this.gameEngine.advance(room, attacker);
     this.gameEngine.broadcast(room, 'PHASE_CHANGED', { phase: 'BOARD' });
     this.gameEngine.broadcastState(room);
   }

@@ -1,6 +1,6 @@
 export const GAME_CONFIG = {
-  boardSize: 10,
-  size: 10,
+  boardSize: 9,
+  size: 9,
   wallsPerPlayer: 10,
   maxWalls: 20,
   playerIds: ['P1', 'P2'],
@@ -12,9 +12,13 @@ export const GAME_CONFIG = {
   },
   startPositions: {
     P1: { x: 4, y: 0 },
-    P2: { x: 5, y: 9 }
+    P2: { x: 4, y: 8 }
   },
-  goalRows: { P1: 9, P2: 0 },
+  goalRows: { P1: 8, P2: 0 },
+  turnSeconds: 30,
+  cardCapacity: 2,
+  turnsPerSpecialCell: 3,
+  matchReward: 100,
   fps: {
     goalDurationSeconds: 30,
     attackDurationSeconds: 10,
