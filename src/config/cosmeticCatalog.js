@@ -60,11 +60,7 @@ export const COSMETICS = [
     "category": "player",
     "defaultItem": false
   },
-  {
-    "id": "743cf693ace48704694f5d882e3442c0",
-    "category": "player",
-    "defaultItem": false
-  },
+
   {
     "id": "71ebe09755595044e90a4f6500ce6b92",
     "category": "player",

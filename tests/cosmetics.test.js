@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { RoomManager } from '../src/rooms/RoomManager.js';
 import { COSMETICS } from '../src/config/cosmeticCatalog.js';
 const socket=()=>({readyState:1,messages:[],send(s){this.messages.push(JSON.parse(s));}});
-test('all 15 items have unique stable IDs and three default categories',()=>{
- assert.equal(COSMETICS.length,15);assert.equal(new Set(COSMETICS.map(x=>x.id)).size,15);
+test('all 14 skins have unique stable IDs and three default categories',()=>{
+ assert.equal(COSMETICS.length,14);assert.equal(new Set(COSMETICS.map(x=>x.id)).size,14);
  for(const category of ['player','gun1','gun2'])assert.equal(COSMETICS.filter(x=>x.category===category&&x.defaultItem).length,1);
 });
 test('both peers receive the same validated loadouts before and after ready',()=>{
