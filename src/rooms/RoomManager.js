@@ -140,7 +140,9 @@ export class RoomManager {
 
   broadcastState(room) {
     for (const [playerId, socket] of Object.entries(room.sockets)) {
-      send(socket, 'GAME_STATE', publicState(room.state, playerId));
+      const payload = publicState(room.state, playerId);
+      payload.playerId = playerId;
+      send(socket, 'GAME_STATE', payload);
     }
   }
 
